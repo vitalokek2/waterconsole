@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101418">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>WaterConsole — игра</title>
+<title>WaterConsole — Game</title>
 <style>
   :root {
     color-scheme: dark;
@@ -132,23 +132,26 @@
   </button>
   <button class="ctrl-btn" id="lobbyBtn" type="button" title="Вернуть игру в окно лобби">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
-    <span>Вернуть в лобби</span>
+    <span data-i18n="game_return_lobby">Return to lobby</span>
   </button>
 </div>
 
 <div class="banner" id="hostClosed" role="status" aria-live="polite" hidden>
   <span class="dot" aria-hidden="true"></span>
-  <span>Хост закрыт, перезапустите игру из лобби</span>
+  <span data-i18n="game_host_closed">Host closed, restart the game from the lobby</span>
 </div>
 
 <div class="error-box" id="errorBox" hidden>
-  <strong>Не удалось открыть игру</strong>
-  <p id="errorText">Не указана корректная HTTPS-ссылка на игру.</p>
-  <button class="btn" id="errorClose" type="button">Закрыть</button>
+  <strong data-i18n="game_err_title">Could not open game</strong>
+  <p id="errorText" data-i18n="game_err_missing">Missing a valid HTTPS game URL.</p>
+  <button class="btn" id="errorClose" type="button" data-i18n="close_btn">Close</button>
 </div>
 
+<script src="i18n.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
+const { t, applyDom } = WC_I18N;
+applyDom();
 const params = new URLSearchParams(location.search);
 const rawSrc = (params.get('src') || '').trim();
 const gameName = (params.get('name') || '').trim();
@@ -178,7 +181,7 @@ function showHostClosed() {
 if (!srcUrl) {
   $('errorBox').hidden = false;
   $('controls').hidden = true;
-  if (rawSrc) $('errorText').textContent = 'Некорректная ссылка на игру: требуется HTTPS-адрес.';
+  if (rawSrc) $('errorText').textContent = t('game_err_bad');
 } else {
   const frame = $('frame');
   frame.hidden = false;

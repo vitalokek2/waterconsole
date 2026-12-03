@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101418">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>WaterConsole — контроллер</title>
+<title>WaterConsole — Controller</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
@@ -165,6 +165,9 @@
   .conn.good .dot { background: var(--good); box-shadow: 0 0 0 3px rgba(125, 219, 164, 0.14); }
   .conn.bad .dot { background: var(--error); }
   .wait-card .btn { margin-top: 20px; }
+  .lang-foot { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--on-surface-variant); }
+  .lang-foot select { padding: 5px 10px; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface-container-low); color: var(--primary); font: inherit; font-size: 12px; }
+  .lang-foot select option { background: var(--surface-container); color: var(--on-surface); }
 
   .game { position: fixed; inset: 0; background: #000; }
   .game iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
@@ -314,17 +317,18 @@
     <span>Water<span class="thin">Console</span></span>
   </div>
   <div class="card">
-    <h1>Подключение</h1>
-    <p class="muted">Введите код комнаты с большого экрана. Телефон станет контроллером — приложение не нужно.</p>
+    <h1 data-i18n="ctrl_title">Connect</h1>
+    <p class="muted" data-i18n="ctrl_sub">Enter the room code from the big screen. Your phone becomes a controller — no app needed.</p>
     <form id="joinForm">
       <label class="field">
-        <span>Код комнаты</span>
+        <span data-i18n="ctrl_code_label">Room code</span>
         <input id="codeInput" name="code" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="ABCDE" required>
       </label>
-      <button class="btn filled" type="submit">Подключиться</button>
+      <button class="btn filled" type="submit" data-i18n="ctrl_connect">Connect</button>
       <p class="error" id="joinError" hidden></p>
     </form>
   </div>
+  <div class="lang-foot"><span data-i18n="footer_lang">Language</span><select id="langSelectJoin" aria-label="Language"></select></div>
 </main>
 
 <main class="view" id="waitView" hidden>
@@ -336,24 +340,25 @@
   </div>
   <div class="card wait-card">
     <div class="spinner" id="waitSpinner"></div>
-    <h1 id="waitTitle">Подключаемся…</h1>
-    <p class="muted">Комната</p>
+    <h1 id="waitTitle" data-i18n="ctrl_connecting">Connecting…</h1>
+    <p class="muted" data-i18n="phone_room">Room</p>
     <div class="room-code" id="waitCode">-----</div>
     <div class="qr-wrap"><div id="waitQr" class="qr" aria-label="QR-код для подключения"></div></div>
-    <p class="muted" id="waitText">Держите эту страницу открытой. Игра запустится автоматически.</p>
-    <div class="conn" id="connState"><span class="dot" aria-hidden="true"></span><span id="connText">Поиск экрана</span></div>
-    <button class="btn ghost" id="changeRoom" type="button">Другая комната</button>
+    <p class="muted" id="waitText" data-i18n="ctrl_wait_sub">Keep this page open. The game will start automatically.</p>
+    <div class="conn" id="connState"><span class="dot" aria-hidden="true"></span><span id="connText" data-i18n="ctrl_searching">Searching screen</span></div>
+    <button class="btn ghost" id="changeRoom" type="button" data-i18n="ctrl_other_room">Change room</button>
   </div>
+  <div class="lang-foot"><span data-i18n="footer_lang">Language</span><select id="langSelectWait" aria-label="Language"></select></div>
 </main>
 
 <main class="remote-view" id="remoteView" hidden aria-label="Пульт консоли">
   <div class="remote-head">
     <div class="remote-pill"><b id="remoteCode">-----</b><span>·</span><span id="remotePlayer">Игрок</span></div>
-    <button class="remote-room-btn" id="remoteRoomBtn" type="button">Другая комната</button>
+    <button class="remote-room-btn" id="remoteRoomBtn" type="button" data-i18n="ctrl_other_room">Change room</button>
   </div>
   <div class="remote-now">
     <span id="remoteTabLabel">Консоль · AirConsole</span>
-    <strong id="remoteFocusTitle">Выберите игру</strong>
+    <strong id="remoteFocusTitle" data-i18n="remote_choose">Select a game</strong>
   </div>
   <div class="remote-pad">
     <div class="dpad" role="group" aria-label="Крестовина">
@@ -364,25 +369,28 @@
       <button class="rbtn down" type="button" data-nav="down" aria-label="Вниз">▼</button>
     </div>
     <div class="remote-meta-btns">
-      <button class="rbtn mini" type="button" data-nav="prev_page">← Стр.</button>
-      <button class="rbtn mini" type="button" data-nav="tab">Вкладка</button>
-      <button class="rbtn mini" type="button" data-nav="next_page">Стр. →</button>
+      <button class="rbtn mini" type="button" data-nav="prev_page" data-i18n="remote_prev">← Page</button>
+      <button class="rbtn mini" type="button" data-nav="tab" data-i18n="remote_tab">Tab</button>
+      <button class="rbtn mini" type="button" data-nav="next_page" data-i18n="remote_next">Page →</button>
     </div>
   </div>
   <div class="remote-ab">
-    <button class="rbtn b-btn" type="button" data-nav="back">B · Назад</button>
-    <button class="rbtn a-btn" type="button" data-nav="ok">A · Играть</button>
+    <button class="rbtn b-btn" type="button" data-nav="back" data-i18n="remote_back">B · Back</button>
+    <button class="rbtn a-btn" type="button" data-nav="ok" data-i18n="remote_play">A · Play</button>
   </div>
 </main>
 
 <section class="game" id="gameView" hidden aria-label="Игра">
   <iframe id="frame" title="Игра AirConsole" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
-  <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span>Загрузка контроллера…</span></div>
-  <div class="game-banner" id="gameBanner" hidden><span class="dot" aria-hidden="true"></span>Связь с экраном потеряна. Переподключаемся…</div>
+  <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span data-i18n="ctrl_loading">Loading controller…</span></div>
+  <div class="game-banner" id="gameBanner" hidden><span class="dot" aria-hidden="true"></span><span data-i18n="ctrl_banner_lost">Connection lost. Reconnecting…</span></div>
 </section>
 
 <script src="qr.min.js"></script>
+<script src="i18n.js"></script>
 <script>
+const { t, applyDom, mountSelect } = WC_I18N;
+document.title = t('controller_page_title');
 const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/[^/]*$/, '');
 const state = { code: '', ws: null, pc: null, ch: null, session: null, deviceId: null, consoleMode: false, retry: 0, outbox: [], loadingTimer: null, reconnectTimer: null, waitTimer: null };
@@ -441,8 +449,8 @@ function showRemote(info) {
   $('gameView').hidden = true;
   $('remoteView').hidden = false;
   $('remoteCode').textContent = state.code;
-  $('remotePlayer').textContent = state.deviceId ? 'Игрок ' + state.deviceId : 'Пульт';
-  if (info && info.tabLabel) $('remoteTabLabel').textContent = 'Консоль · ' + info.tabLabel;
+  $('remotePlayer').textContent = state.deviceId ? t('remote_player') + ' ' + state.deviceId : t('remote_pad');
+  if (info && info.tabLabel) $('remoteTabLabel').textContent = t('remote_tab_prefix') + info.tabLabel;
   if (info && info.focusTitle) $('remoteFocusTitle').textContent = info.focusTitle;
 }
 
@@ -465,7 +473,7 @@ function showGame(session) {
   if (!src) {
     hideGame();
     state.session = session;
-    showWait('Подключено', 'Ждём, пока игра начнётся на большом экране…', 'Подключено к экрану', 'good');
+    showWait(t('ctrl_connected_title'), t('ctrl_connected_wait'), t('ctrl_connected_screen'), 'good');
     return;
   }
   $('joinView').hidden = true;
@@ -513,22 +521,22 @@ function connect() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(proto + '//' + location.host + base + 'signal');
   state.ws = ws;
-  showWait('Подключаемся…', 'Держите эту страницу открытой. Игра запустится автоматически.', 'Поиск экрана', '');
+  showWait(t('ctrl_connecting'), t('ctrl_wait_sub'), t('ctrl_searching'), '');
   clearTimeout(state.waitTimer);
   state.waitTimer = setTimeout(() => {
     if (!state.ch && !state.session) {
       $('waitSpinner').hidden = true;
-      $('waitTitle').textContent = 'Экран не найден';
-      $('waitText').textContent = 'Проверьте код комнаты на большом экране.';
+      $('waitTitle').textContent = t('ctrl_not_found');
+      $('waitText').textContent = t('ctrl_check_code');
       $('connState').className = 'conn bad';
-      $('connText').textContent = 'Нет ответа';
+      $('connText').textContent = t('ctrl_no_answer');
     }
   }, 7000);
 
   ws.onopen = () => {
     if (state.ws !== ws) return;
     ws.send(JSON.stringify({ type: 'hello', role: 'controller', code: state.code }));
-    $('connText').textContent = 'Ожидание экрана';
+    $('connText').textContent = t('ctrl_waiting_screen');
   };
   ws.onmessage = (e) => {
     if (state.ws !== ws) return;
@@ -543,9 +551,9 @@ function connect() {
       scheduleReconnect(1500);
     } else {
       $('connState').className = 'conn bad';
-      $('connText').textContent = 'Нет связи с экраном';
-      $('waitTitle').textContent = 'Экран не отвечает';
-      $('waitText').textContent = 'Проверьте код комнаты и соединение. Переподключаемся…';
+      $('connText').textContent = t('ctrl_no_conn');
+      $('waitTitle').textContent = t('ctrl_unresponsive');
+      $('waitText').textContent = t('ctrl_reconnecting_wait');
       scheduleReconnect(2500);
     }
   };
@@ -598,7 +606,7 @@ function attachChannel(ch) {
   ch.onopen = () => {
     clearTimeout(state.waitTimer);
     $('connState').className = 'conn good';
-    $('connText').textContent = 'Подключено к экрану';
+    $('connText').textContent = t('ctrl_connected_screen');
     $('gameBanner').hidden = true;
     drainOutbox();
   };
@@ -610,7 +618,7 @@ function attachChannel(ch) {
       scheduleReconnect(1500);
     } else {
       $('connState').className = 'conn bad';
-      $('connText').textContent = 'Связь с экраном потеряна';
+      $('connText').textContent = t('ctrl_lost');
     }
   };
 }
@@ -632,7 +640,7 @@ function onDevice(m) {
       state.consoleMode = true;
       showRemote(m);
     } else {
-      showWait('Подключено', 'Ждём, пока игра начнётся на большом экране…', 'Подключено к экрану', 'good');
+      showWait(t('ctrl_connected_title'), t('ctrl_connected_wait'), t('ctrl_connected_screen'), 'good');
     }
     return;
   }
@@ -704,7 +712,7 @@ $('joinForm').addEventListener('submit', (e) => {
   const value = normalizeCode($('codeInput').value);
   if (value.length < 4) {
     $('joinError').hidden = false;
-    $('joinError').textContent = 'Код состоит минимум из 4 символов.';
+    $('joinError').textContent = t('ctrl_code_min');
     return;
   }
   state.code = value;
@@ -734,6 +742,15 @@ $('changeRoom').onclick = () => {
   state.code = '';
   showJoin();
 };
+
+const syncControllerSelects = () => {
+  document.title = t('controller_page_title');
+  if ($('langSelectJoin')) $('langSelectJoin').value = WC_I18N.getLang();
+  if ($('langSelectWait')) $('langSelectWait').value = WC_I18N.getLang();
+};
+applyDom();
+mountSelect($('langSelectJoin'), syncControllerSelects);
+mountSelect($('langSelectWait'), syncControllerSelects);
 
 const fromQuery = normalizeCode(new URLSearchParams(location.search).get('code') || location.hash.slice(1));
 if (fromQuery.length >= 4) {

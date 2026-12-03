@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0e12">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>WaterConsole — режим консоли</title>
+<title>WaterConsole — Console Mode</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
@@ -332,6 +332,9 @@
     cursor: pointer;
   }
   .page-btn:disabled { opacity: 0.4; cursor: default; }
+  .lang-pick { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--outline-variant); border-radius: 999px; background: rgba(20, 25, 31, 0.8); font-size: 12px; color: var(--on-surface-variant); }
+  .lang-pick select { border: 0; outline: 0; background: transparent; color: var(--primary); font: inherit; font-weight: 500; cursor: pointer; }
+  .lang-pick select option { background: var(--surface-container); color: var(--on-surface); }
 
   dialog { border: 0; padding: 0; background: transparent; color: var(--on-surface); }
   dialog::backdrop { background: rgba(3, 5, 7, 0.74); backdrop-filter: blur(8px); }
@@ -448,20 +451,20 @@
 
     <div class="players-strip" id="playersStrip" title="Подключённые контроллеры">
       <span class="dot" aria-hidden="true"></span>
-      <span id="playersText">Нет пульта</span>
+      <span id="playersText" data-i18n="console_no_pad">No remote</span>
     </div>
 
     <button class="pill-btn primary" id="pairBtn" type="button" title="Подключить телефон">
-      <span>Код</span>
+      <span data-i18n="console_code">Code</span>
       <b id="codeText">-----</b>
     </button>
 
     <button class="pill-btn" id="padBtn" type="button" title="Локальный пульт на этом ПК">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
-      <span>Пульт</span>
+      <span data-i18n="console_pad">Remote</span>
     </button>
 
-    <a class="pill-btn" href="./" title="Обычный веб-каталог">Веб-режим</a>
+    <a class="pill-btn" href="./" data-i18n="nav_web_mode">Web Mode</a>
 
     <button class="icon-btn" id="fsBtn" type="button" aria-label="Полный экран" title="Полный экран">
       <svg id="fsIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>
@@ -480,15 +483,15 @@
         <span class="tag" id="heroPlayers">1+ игроков</span>
         <span class="tag" id="heroAuthor" hidden></span>
       </div>
-      <h1 id="heroTitle">Загрузка…</h1>
-      <p class="hero-desc" id="heroDesc">Подключите телефон по QR-коду или используйте локальный пульт.</p>
+      <h1 id="heroTitle" data-i18n="loading_catalog">Loading catalog…</h1>
+      <p class="hero-desc" id="heroDesc" data-i18n="pair_sub">Your phone becomes a console remote and game controller.</p>
       <div class="hero-actions">
         <button class="btn-play" id="heroPlayBtn" type="button">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-          <span id="heroPlayLabel">Играть</span>
+          <span id="heroPlayLabel" data-i18n="play_btn">Play</span>
         </button>
-        <button class="pill-btn" id="heroRemoveBtn" type="button" hidden>Удалить</button>
-        <span class="hint-key">◀ ▶ выбор · Enter / A — играть · Телефон управляет меню</span>
+        <button class="pill-btn" id="heroRemoveBtn" type="button" data-i18n="delete_btn" hidden>Delete</button>
+        <span class="hint-key" data-i18n="console_hint">◀ ▶ select · Enter / A — play · Phone controls menu</span>
       </div>
     </div>
   </section>
@@ -496,12 +499,13 @@
   <section class="shelf-wrap">
     <div class="shelf" id="shelf" role="listbox" aria-label="Игры"></div>
     <div class="shelf-bar">
-      <span id="shelfCount">Загрузка каталога…</span>
+      <span id="shelfCount" data-i18n="loading_catalog">Loading catalog…</span>
       <div class="pager" id="pager" hidden>
-        <button class="page-btn" id="prevPageBtn" type="button">← Назад</button>
-        <span id="pageLabel">Стр. 1 / 1</span>
-        <button class="page-btn" id="nextPageBtn" type="button">Вперёд →</button>
+        <button class="page-btn" id="prevPageBtn" type="button" data-i18n="console_prev">← Prev</button>
+        <span id="pageLabel">1 / 1</span>
+        <button class="page-btn" id="nextPageBtn" type="button" data-i18n="console_next">Next →</button>
       </div>
+      <label class="lang-pick"><span data-i18n="footer_lang">Language</span><select id="langSelect" aria-label="Language"></select></label>
     </div>
   </section>
 </div>
@@ -512,7 +516,7 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
     </button>
     <div class="player-title"><strong id="playName">Игра</strong><span id="playMeta"></span></div>
-    <button class="pill-btn" id="playerPairBtn" type="button">Код <b id="playCode">-----</b></button>
+    <button class="pill-btn" id="playerPairBtn" type="button"><span data-i18n="console_code">Code</span> <b id="playCode">-----</b></button>
     <button class="icon-btn" id="playerPadBtn" type="button" aria-label="Локальный пульт" title="Локальный пульт">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
     </button>
@@ -528,44 +532,44 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 9l7 7 7-7"/></svg>
     </button>
     <iframe id="frame" title="Игра" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
-    <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span>Загрузка игры…</span></div>
-    <div class="game-loading" id="hostActive" hidden><strong>Игра в отдельном окне</strong><button class="pill-btn" id="hostReturnBtn" type="button">Вернуть сюда</button></div>
+    <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span data-i18n="loading_game">Loading game…</span></div>
+    <div class="game-loading" id="hostActive" hidden><strong data-i18n="host_window_title">Game in separate window</strong><button class="pill-btn" id="hostReturnBtn" type="button" data-i18n="host_return_btn">Return here</button></div>
   </div>
 </section>
 
 <dialog id="pairDialog" aria-label="Подключить телефон">
   <div class="modal-card">
-    <h2 id="pairTitle">Подключите телефон</h2>
-    <p id="pairSub">Телефон станет пультом управления консолью и контроллером в играх.</p>
+    <h2 id="pairTitle" data-i18n="pair_title">Connect your phone</h2>
+    <p id="pairSub" data-i18n="pair_sub">Your phone becomes a console remote and game controller.</p>
     <div class="big-code" id="pairCode">-----</div>
     <div class="qr-wrap"><div id="pairQr" class="qr" aria-label="QR-код для подключения"></div></div>
     <div class="modal-actions">
-      <button class="btn filled" id="pairLocalPadBtn" type="button">Открыть локальный пульт</button>
-      <button class="btn" id="pairCopyBtn" type="button">Копировать ссылку для телефона</button>
-      <button class="btn" id="pairForcePlayBtn" type="button" hidden>Всё равно запустить без пульта</button>
-      <button class="btn ghost" id="pairCloseBtn" type="button">Продолжить в меню</button>
+      <button class="btn filled" id="pairLocalPadBtn" type="button" data-i18n="pair_open_local">Open local remote</button>
+      <button class="btn" id="pairCopyBtn" type="button" data-i18n="pair_copy_link">Copy phone link</button>
+      <button class="btn" id="pairForcePlayBtn" type="button" data-i18n="pair_force_play" hidden>Launch anyway without remote</button>
+      <button class="btn ghost" id="pairCloseBtn" type="button" data-i18n="pair_continue">Continue to menu</button>
     </div>
   </div>
 </dialog>
 
 <dialog id="addGameSheet" aria-label="Добавить игру">
   <div class="modal-card add-form">
-    <h2>Добавить игру</h2>
-    <p>Укажите ссылку на <code>screen.html</code>, папку игры, ссылку <code>airconsole.com/play/…</code> или ID.</p>
+    <h2 data-i18n="add_game_title">Add game</h2>
+    <p data-i18n="add_game_sub">Paste a link to screen.html, a game folder, airconsole.com/play/… or an ID.</p>
     <form id="addGameForm" novalidate>
       <label>
-        <span>Ссылка или ID</span>
+        <span data-i18n="add_game_url_label">Link or ID</span>
         <input id="addGameUrl" type="text" placeholder="https://example.com/game/screen.html" required autocomplete="off">
       </label>
       <label>
-        <span>Название (необязательно)</span>
-        <input id="addGameName" type="text" placeholder="Моя игра" autocomplete="off">
+        <span data-i18n="add_game_name_label">Title (optional)</span>
+        <input id="addGameName" type="text" data-i18n-placeholder="add_game_name_ph" placeholder="My game" autocomplete="off">
       </label>
       <p class="add-error" id="addGameError" hidden></p>
       <div class="add-row">
-        <button class="btn ghost" id="addGameCancel" type="button">Отмена</button>
-        <button class="btn" type="submit">Добавить</button>
-        <button class="btn filled" id="addAndPlayBtn" type="button">Добавить и играть</button>
+        <button class="btn ghost" id="addGameCancel" type="button" data-i18n="cancel_btn">Cancel</button>
+        <button class="btn" type="submit" data-i18n="add_btn">Add</button>
+        <button class="btn filled" id="addAndPlayBtn" type="button" data-i18n="add_play_btn">Add & Play</button>
       </div>
     </form>
   </div>
@@ -573,8 +577,8 @@
 
 <aside class="local-pad" id="localPad" hidden aria-label="Локальный пульт">
   <div class="local-pad-head">
-    <strong>Локальный пульт</strong>
-    <span>этот ПК</span>
+    <strong data-i18n="console_pad">Remote</strong>
+    <span data-i18n="local_pad_pc">this PC</span>
     <button class="icon-btn" id="padPopBtn" type="button" aria-label="Открыть в окне" title="Открыть пульт в отдельном окне">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
     </button>
@@ -588,7 +592,10 @@
 <div class="snack" id="snack" role="status" aria-live="polite"></div>
 
 <script src="qr.min.js"></script>
+<script src="i18n.js"></script>
 <script>
+const { t, applyDom, mountSelect, getLang } = WC_I18N;
+document.title = t('console_page_title');
 const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/\/(console|tv)\/?$/, '/').replace(/[^/]*$/, '');
 const code = (location.hash.slice(1).match(/^[a-z0-9]{4,8}$/i) || [Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('')])[0].toUpperCase();
@@ -609,7 +616,7 @@ function saveCustomGames(list) {
 
 const devices = [{
   location: '', custom: {}, uid: 'screen', nickname: 'Screen', players: [],
-  auth: false, premium: false, language: 'ru', client: { app: 'console', version: 1 },
+  auth: false, premium: false, language: getLang(), client: { app: 'console', version: 1 },
 }];
 const peers = new Map();
 const state = {
@@ -648,12 +655,12 @@ function snack(text) {
 
 function copyText(text) {
   if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(() => snack('Ссылка скопирована')).catch(() => snack('Скопируйте ссылку вручную'));
-  } else snack('Скопируйте ссылку вручную');
+    navigator.clipboard.writeText(text).then(() => snack(t('snack_copied'))).catch(() => snack(t('snack_copy_manual')));
+  } else snack(t('snack_copy_manual'));
 }
 
-const categoryNames = { coop: 'Кооператив', pvp: 'Битва', card: 'Карточные', sport: 'Спорт', local: 'Локальная', custom: 'Своя игра' };
-const categoryLabel = (c) => categoryNames[c] || (c ? c[0].toUpperCase() + c.slice(1) : 'Игра');
+const categoryNames = { coop: 'cat_coop', pvp: 'cat_pvp', card: 'cat_card', sport: 'cat_sport', local: 'cat_local', custom: 'cat_custom' };
+const categoryLabel = (c) => categoryNames[c] ? t(categoryNames[c]) : (c ? c[0].toUpperCase() + c.slice(1) : t('cat_game'));
 const playersLabel = (g) => g.max && g.max !== g.min ? g.min + '–' + g.max : String(g.min || 1) + (g.max ? '' : '+');
 const controllerLocation = (screen) => {
   const value = String(screen || '').trim();
@@ -698,7 +705,7 @@ function updatePlayersUi() {
     strip.classList.remove('ready');
     strip.replaceChildren(
       Object.assign(document.createElement('span'), { className: 'dot' }),
-      Object.assign(document.createElement('span'), { textContent: 'Нет пульта' })
+      Object.assign(document.createElement('span'), { textContent: t('console_no_pad') })
     );
   } else {
     strip.classList.add('ready');
@@ -795,14 +802,14 @@ async function connectPeer(id) {
     peer.deviceId = devId;
     devices[devId] = {
       location: state.playing ? controllerLocation(state.playing.screen) : '', custom: {}, uid: 'guest-' + devId,
-      nickname: 'Игрок ' + devId, language: 'ru', auth: false, premium: false,
+      nickname: t('player_word') + ' ' + devId, language: getLang(), auth: false, premium: false,
       client: { app: 'browser', version: 1 },
     };
     const lobbyMsg = { ...consoleStateMsg(), type: 'ac', action: 'lobby', deviceId: devId, code, mode: 'console' };
     sendToPeer(peer, id, state.playing ? sessionFor(devId) : lobbyMsg);
     broadcast({ action: 'update', device_id: devId, device_data: devices[devId] });
     updatePlayersUi();
-    snack('Игрок ' + devId + ' подключился');
+    snack(t('snack_player_joined', { id: devId }));
     if (state.pendingGame) {
       const g = state.pendingGame;
       state.pendingGame = null;
@@ -904,19 +911,19 @@ function resetDevicesState(locationUrl) {
 function openPairModal(pendingGame) {
   state.pendingGame = pendingGame || null;
   if (pendingGame) {
-    $('pairTitle').textContent = 'Нужен пульт для «' + pendingGame.name + '»';
-    $('pairSub').textContent = 'Отсканируйте QR-код на телефоне или откройте локальный пульт на этом ПК.';
+    $('pairTitle').textContent = t('pair_need_title', { name: pendingGame.name });
+    $('pairSub').textContent = t('pair_need_sub');
     $('pairForcePlayBtn').hidden = false;
   } else {
-    $('pairTitle').textContent = 'Подключите телефон';
-    $('pairSub').textContent = 'Телефон станет пультом управления консолью и контроллером в играх.';
+    $('pairTitle').textContent = t('pair_title');
+    $('pairSub').textContent = t('pair_sub');
     $('pairForcePlayBtn').hidden = true;
   }
   $('pairDialog').showModal();
 }
 
 function launchGame(game, force) {
-  if (!game || !game.screen) { snack('Не удалось определить адрес игры'); return; }
+  if (!game || !game.screen) { snack(t('snack_bad_addr')); return; }
   if (!force && activeControllerCount() === 0) {
     openPairModal(game);
     return;
@@ -943,7 +950,7 @@ function openGameWindow() {
   if (!state.playing) return;
   const url = base + 'game.html?src=' + encodeURIComponent(state.playing.screen) + '&name=' + encodeURIComponent(state.playing.name);
   const w = window.open(url, 'waterconsole-game', 'popup,width=1280,height=760');
-  if (!w) { snack('Разрешите всплывающие окна'); return; }
+  if (!w) { snack(t('snack_allow_popups')); return; }
   state.host = w;
   $('frame').hidden = true;
   $('frame').src = 'about:blank';
@@ -989,7 +996,7 @@ const padUrl = base + 'controller.html?code=' + encodeURIComponent(code);
 function togglePad(show) {
   if (state.padWin && !state.padWin.closed) {
     $('localPad').hidden = true;
-    if (show !== false) { state.padWin.focus(); snack('Пульт открыт в отдельном окне'); }
+    if (show !== false) { state.padWin.focus(); snack(t('snack_remote_win')); }
     return;
   }
   const el = $('localPad');
@@ -999,7 +1006,7 @@ function togglePad(show) {
 }
 function openPadWindow() {
   const w = window.open(padUrl, 'waterconsole-pad', 'popup,width=420,height=760');
-  if (!w) { snack('Разрешите всплывающие окна'); return; }
+  if (!w) { snack(t('snack_allow_popups')); return; }
   state.padWin = w;
   $('localPad').hidden = true;
   $('padFrame').src = 'about:blank';
@@ -1076,7 +1083,7 @@ function currentPageItems() {
     const cap = state.page === 1 ? PAGE_SIZE - 1 : PAGE_SIZE;
     const start = state.page === 1 ? 0 : (PAGE_SIZE - 1) + (state.page - 2) * PAGE_SIZE;
     const slice = list.slice(start, start + cap);
-    return state.page === 1 ? [{ _addTile: true, name: 'Добавить игру', description: 'Добавьте свою игру по ссылке на screen.html, папке игры или ID.' }, ...slice] : slice;
+    return state.page === 1 ? [{ _addTile: true, name: t('add_game_title'), description: t('add_game_sub') }, ...slice] : slice;
   }
   const start = (state.page - 1) * PAGE_SIZE;
   return list.slice(start, start + PAGE_SIZE);
@@ -1091,7 +1098,7 @@ function renderCats() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'cat' + (state.category === c ? ' active' : '');
-    b.textContent = c === 'all' ? 'Все' : categoryLabel(c);
+    b.textContent = c === 'all' ? t('cat_all') : categoryLabel(c);
     b.onclick = () => { state.category = c; state.page = 1; state.focusIdx = 0; renderCats(); renderShelf(); };
     return b;
   }));
@@ -1102,11 +1109,11 @@ function renderHero() {
   const item = items[state.focusIdx];
   const art = $('heroArt');
   if (!item) {
-    $('heroCat').textContent = 'Пусто';
+    $('heroCat').textContent = t('empty_title');
     $('heroPlayers').textContent = '';
     $('heroAuthor').hidden = true;
-    $('heroTitle').textContent = 'Игры не найдены';
-    $('heroDesc').textContent = 'Попробуйте другую категорию или добавьте игру во вкладке WaterConsole.';
+    $('heroTitle').textContent = t('empty_title');
+    $('heroDesc').textContent = t('empty_sub');
     $('heroPlayBtn').hidden = true;
     $('heroRemoveBtn').hidden = true;
     $('backdrop').style.backgroundImage = '';
@@ -1117,11 +1124,11 @@ function renderHero() {
     art.replaceChildren(Object.assign(document.createElement('span'), { className: 'initial', textContent: '+' }));
     $('backdrop').style.backgroundImage = '';
     $('heroCat').textContent = 'WaterConsole';
-    $('heroPlayers').textContent = 'Своя игра';
+    $('heroPlayers').textContent = t('cat_custom');
     $('heroAuthor').hidden = true;
-    $('heroTitle').textContent = 'Добавить игру';
+    $('heroTitle').textContent = t('add_game_title');
     $('heroDesc').textContent = item.description;
-    $('heroPlayLabel').textContent = 'Добавить';
+    $('heroPlayLabel').textContent = t('add_btn');
     $('heroRemoveBtn').hidden = true;
     return;
   }
@@ -1137,19 +1144,19 @@ function renderHero() {
     $('backdrop').style.backgroundImage = '';
   }
   $('heroCat').textContent = categoryLabel(item.category);
-  $('heroPlayers').textContent = playersLabel(item) + ' игр.';
+  $('heroPlayers').textContent = playersLabel(item) + ' ' + t('players_word');
   if (item.author) { $('heroAuthor').textContent = item.author; $('heroAuthor').hidden = false; }
   else $('heroAuthor').hidden = true;
   $('heroTitle').textContent = item.name;
   $('heroDesc').textContent = item.description || 'Запуск игры в консольном режиме.';
-  $('heroPlayLabel').textContent = 'Играть';
+  $('heroPlayLabel').textContent = t('play_btn');
   $('heroRemoveBtn').hidden = !item._custom;
   $('heroRemoveBtn').onclick = () => {
     state.customGames = state.customGames.filter((g) => g.screen !== item.screen);
     saveCustomGames(state.customGames);
     state.focusIdx = Math.max(0, state.focusIdx - 1);
     renderShelf();
-    snack('Игра удалена');
+    snack(t('snack_deleted'));
   };
 }
 
@@ -1187,7 +1194,7 @@ function renderShelf() {
     title.textContent = item.name;
     const sub = document.createElement('div');
     sub.className = 'tile-sub';
-    sub.textContent = item._addTile ? 'По ссылке или ID' : categoryLabel(item.category);
+    sub.textContent = item._addTile ? t('add_game_hint') : categoryLabel(item.category);
     body.append(title, sub);
     el.append(cover, body);
     el.onclick = () => {
@@ -1198,11 +1205,9 @@ function renderShelf() {
   }));
 
   const total = sourceGames().length;
-  $('shelfCount').textContent = state.tab === 'waterconsole'
-    ? 'WaterConsole · ' + total + ' игр'
-    : 'AirConsole · ' + total + ' игр';
+  $('shelfCount').textContent = (state.tab === 'waterconsole' ? 'WaterConsole · ' : 'AirConsole · ') + total + ' ' + t('games_word');
   $('pager').hidden = tp <= 1;
-  $('pageLabel').textContent = 'Стр. ' + state.page + ' / ' + tp;
+  $('pageLabel').textContent = t('console_page') + ' ' + state.page + ' / ' + tp;
   $('prevPageBtn').disabled = state.page <= 1;
   $('nextPageBtn').disabled = state.page >= tp;
 
@@ -1354,7 +1359,7 @@ document.addEventListener('fullscreenchange', () => {
 
 function saveAddedGame(andPlay) {
   const parsed = parseGameInput($('addGameUrl').value);
-  if (!parsed) { $('addGameError').hidden = false; $('addGameError').textContent = 'Введите ссылку на игру или ID'; return; }
+  if (!parsed) { $('addGameError').hidden = false; $('addGameError').textContent = t('snack_enter_link'); return; }
   if (parsed.error) { $('addGameError').hidden = false; $('addGameError').textContent = parsed.error; return; }
   const customName = $('addGameName').value.trim();
   const entry = { ...parsed.game, name: customName || parsed.game.name, category: parsed.game.category || 'custom', _custom: true };
@@ -1364,7 +1369,7 @@ function saveAddedGame(andPlay) {
   setTab('waterconsole');
   state.focusIdx = 1;
   renderShelf();
-  snack('Игра «' + entry.name + '» добавлена');
+  snack(t('snack_added', { name: entry.name }));
   if (andPlay) launchGame(entry);
 }
 
@@ -1397,6 +1402,14 @@ async function initData() {
   }
 }
 
+applyDom();
+mountSelect($('langSelect'), () => {
+  document.title = t('console_page_title');
+  devices[0].language = getLang();
+  updatePlayersUi();
+  renderCats();
+  renderShelf();
+});
 connectSignal();
 initData();
 </script>

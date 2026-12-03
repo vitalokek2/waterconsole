@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101418">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>Документация — WaterConsole</title>
+<title>Documentation — WaterConsole</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
@@ -33,6 +33,7 @@
   body {
     margin: 0;
     min-height: 100vh;
+    top: 0 !important;
     background:
       radial-gradient(90% 50% at 78% -8%, var(--glow), transparent 65%),
       var(--surface);
@@ -42,6 +43,7 @@
   }
   a { color: var(--primary); }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .skiptranslate > iframe.goog-te-banner-frame { display: none !important; }
 
   .app-bar {
     position: sticky;
@@ -58,7 +60,7 @@
   .app-bar-inner {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     width: min(100%, 1140px);
     margin: 0 auto;
   }
@@ -96,8 +98,31 @@
     font-size: 13px;
     font-weight: 500;
     text-decoration: none;
+    cursor: pointer;
   }
   .btn:hover { background: var(--surface-container-high); }
+
+  .lang-group {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: var(--surface-container-low);
+  }
+  .lang-pill {
+    height: 30px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--on-surface-variant);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .lang-pill.active { background: var(--primary-container); color: var(--on-primary-container); }
 
   .layout {
     display: grid;
@@ -107,10 +132,15 @@
     margin: 0 auto;
     padding: 28px 20px 64px;
   }
-  .nav {
+  .sidebar {
     position: sticky;
     top: 92px;
     align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .nav {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -137,6 +167,41 @@
   }
   .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--on-surface); }
   .nav-btn.active { background: var(--primary-container); color: var(--on-primary-container); }
+
+  .gt-box {
+    padding: 12px 14px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 16px;
+    background: var(--surface-container-low);
+    font-size: 12px;
+    color: var(--on-surface-variant);
+  }
+  .gt-box button {
+    width: 100%;
+    height: 34px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: var(--surface-container);
+    color: var(--on-surface);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .gt-box button:hover { background: var(--surface-container-high); }
+  #google_translate_element { margin-top: 8px; }
+  .goog-te-gadget { font-size: 0 !important; color: transparent !important; }
+  .goog-te-gadget > span { display: none !important; }
+  #google_translate_element select {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--outline);
+    border-radius: 10px;
+    background: var(--surface-container);
+    color: var(--on-surface);
+    font: inherit;
+    font-size: 12px;
+  }
 
   .doc {
     min-width: 0;
@@ -187,7 +252,8 @@
 
   @media (max-width: 820px) {
     .layout { grid-template-columns: 1fr; padding: 18px 14px 48px; gap: 14px; }
-    .nav { position: static; flex-direction: row; overflow-x: auto; }
+    .sidebar { position: static; }
+    .nav { flex-direction: row; overflow-x: auto; }
     .nav-btn { width: auto; white-space: nowrap; }
     .doc { padding: 20px 18px; border-radius: 18px; }
   }
@@ -203,27 +269,43 @@
       <span>Water<span class="thin">Console · Docs</span></span>
     </a>
     <div class="spacer"></div>
-    <a class="btn" id="backLobby" href="./">В лобби</a>
+    <div class="lang-group" role="group" aria-label="Language">
+      <button class="lang-pill active" id="langEn" type="button">EN</button>
+      <button class="lang-pill" id="langRu" type="button">RU</button>
+    </div>
+    <a class="btn" id="backLobby" href="./">Lobby</a>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="nav" id="nav" aria-label="Разделы документации"></nav>
-  <article class="doc" id="doc"><p>Загрузка…</p></article>
+  <aside class="sidebar">
+    <nav class="nav" id="nav" aria-label="Documentation sections"></nav>
+    <div class="gt-box">
+      <button id="gtBtn" type="button">Google Translate (any language)</button>
+      <div id="google_translate_element" hidden></div>
+    </div>
+  </aside>
+  <article class="doc" id="doc"><p>Loading…</p></article>
 </div>
 
 <script>
 const rootBase = location.pathname.replace(/\/docs\/?$/, '/');
 document.getElementById('homeLink').href = rootBase;
-document.getElementById('backLobby').href = rootBase;
+const backLobby = document.getElementById('backLobby');
+backLobby.href = rootBase;
+
+const storedLang = (() => {
+  try { return localStorage.getItem('waterconsole.lang') || 'en'; } catch { return 'en'; }
+})();
+let docLang = storedLang === 'ru' ? 'ru' : 'en';
 
 const SECTIONS = [
-  { id: 'README.md', title: 'Обзор', path: 'docs/README.md' },
-  { id: 'architecture.md', title: 'Архитектура', path: 'docs/architecture.md' },
-  { id: 'deploy.md', title: 'Деплой', path: 'docs/deploy.md' },
-  { id: 'games.md', title: 'Игры и ссылки', path: 'docs/games.md' },
-  { id: 'sdk.md', title: 'AirConsole SDK', path: 'docs/sdk.md' },
-  { id: 'turbowarp', title: 'TurboWarp', path: 'turbowarp/README.md' },
+  { id: 'README.md', en: 'Overview', ru: 'Обзор', pathEn: 'docs/README.md', pathRu: 'docs/ru/README.md' },
+  { id: 'architecture.md', en: 'Architecture', ru: 'Архитектура', pathEn: 'docs/architecture.md', pathRu: 'docs/ru/architecture.md' },
+  { id: 'deploy.md', en: 'Deploy', ru: 'Деплой', pathEn: 'docs/deploy.md', pathRu: 'docs/ru/deploy.md' },
+  { id: 'games.md', en: 'Games & Links', ru: 'Игры и ссылки', pathEn: 'docs/games.md', pathRu: 'docs/ru/games.md' },
+  { id: 'sdk.md', en: 'AirConsole SDK', ru: 'AirConsole SDK', pathEn: 'docs/sdk.md', pathRu: 'docs/ru/sdk.md' },
+  { id: 'turbowarp', en: 'TurboWarp', ru: 'TurboWarp', pathEn: 'turbowarp/README.md', pathRu: 'turbowarp/README.ru.md' },
 ];
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -302,28 +384,39 @@ function renderMd(md) {
   return out.join('\n');
 }
 
+function syncUiLang() {
+  document.documentElement.lang = docLang;
+  document.getElementById('langEn').classList.toggle('active', docLang === 'en');
+  document.getElementById('langRu').classList.toggle('active', docLang === 'ru');
+  backLobby.textContent = docLang === 'ru' ? 'В лобби' : 'Lobby';
+  document.getElementById('gtBtn').textContent = docLang === 'ru' ? 'Google Переводчик (любой язык)' : 'Google Translate (any language)';
+}
+
 function renderNav(activeId) {
   const nav = document.getElementById('nav');
   nav.replaceChildren(...SECTIONS.map((sec) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'nav-btn' + (sec.id === activeId ? ' active' : '');
-    btn.textContent = sec.title;
+    btn.textContent = docLang === 'ru' ? sec.ru : sec.en;
     btn.onclick = () => { location.hash = '#' + sec.id; };
     return btn;
   }));
 }
 
 async function openSection(id) {
+  syncUiLang();
   const sec = SECTIONS.find((s) => s.id === id) || SECTIONS[0];
   renderNav(sec.id);
+  const path = docLang === 'ru' ? sec.pathRu : sec.pathEn;
   const doc = document.getElementById('doc');
   try {
-    const res = await fetch(rootBase + sec.path);
+    const res = await fetch(rootBase + path);
     if (!res.ok) throw new Error(String(res.status));
     const text = await res.text();
-    doc.innerHTML = renderMd(text) + '<div class="doc-meta"><a href="' + esc(rootBase + sec.path) + '" target="_blank" rel="noopener">Открыть исходный Markdown</a></div>';
-    document.title = sec.title + ' — WaterConsole Docs';
+    const rawLabel = docLang === 'ru' ? 'Открыть исходный Markdown' : 'View raw Markdown';
+    doc.innerHTML = renderMd(text) + '<div class="doc-meta"><a href="' + esc(rootBase + path) + '" target="_blank" rel="noopener">' + rawLabel + '</a></div>';
+    document.title = (docLang === 'ru' ? sec.ru : sec.en) + ' — WaterConsole Docs';
     doc.querySelectorAll('a[data-md-link]').forEach((a) => {
       const href = a.getAttribute('data-md-link') || '';
       if (href.startsWith('http://') || href.startsWith('https://')) {
@@ -332,7 +425,7 @@ async function openSection(id) {
         return;
       }
       const clean = href.replace(/^\.\//, '');
-      const match = SECTIONS.find((s) => s.id === clean || (href.includes('turbowarp/README.md') && s.id === 'turbowarp'));
+      const match = SECTIONS.find((s) => s.id === clean || (href.includes('turbowarp/README') && s.id === 'turbowarp'));
       if (match) {
         a.href = '#' + match.id;
         a.addEventListener('click', (e) => { e.preventDefault(); location.hash = '#' + match.id; });
@@ -341,9 +434,41 @@ async function openSection(id) {
       }
     });
   } catch {
-    doc.innerHTML = '<h1>Не удалось загрузить раздел</h1><p>Проверьте соединение и обновите страницу.</p>';
+    doc.innerHTML = docLang === 'ru'
+      ? '<h1>Не удалось загрузить раздел</h1><p>Проверьте соединение и обновите страницу.</p>'
+      : '<h1>Failed to load section</h1><p>Check your connection and reload the page.</p>';
   }
 }
+
+document.getElementById('langEn').onclick = () => {
+  docLang = 'en';
+  try { localStorage.setItem('waterconsole.lang', 'en'); } catch {}
+  openSection(location.hash.slice(1));
+};
+document.getElementById('langRu').onclick = () => {
+  docLang = 'ru';
+  try { localStorage.setItem('waterconsole.lang', 'ru'); } catch {}
+  openSection(location.hash.slice(1));
+};
+
+let gtLoaded = false;
+document.getElementById('gtBtn').onclick = () => {
+  const box = document.getElementById('google_translate_element');
+  box.hidden = false;
+  if (gtLoaded) return;
+  gtLoaded = true;
+  window.googleTranslateElementInit = () => {
+    try {
+      new google.translate.TranslateElement({ pageLanguage: docLang, autoDisplay: false }, 'google_translate_element');
+    } catch {}
+  };
+  const s = document.createElement('script');
+  s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+  s.onerror = () => {
+    box.innerHTML = '<a href="https://translate.google.com/translate?sl=' + encodeURIComponent(docLang) + '&tl=en&u=' + encodeURIComponent(location.href) + '" target="_blank" rel="noopener">Open in Google Translate →</a>';
+  };
+  document.head.appendChild(s);
+};
 
 window.addEventListener('hashchange', () => openSection(location.hash.slice(1)));
 openSection(location.hash.slice(1));

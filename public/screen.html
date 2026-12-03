@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101418">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>WaterConsole — игры AirConsole с телефона</title>
+<title>WaterConsole — AirConsole games on your phone</title>
 <meta name="description" content="WaterConsole — хост игр AirConsole. Запускайте игры на большом экране, а телефон подключайте как контроллер по WebRTC.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -592,6 +592,9 @@
   .site-footer { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; padding: 18px 24px 36px; border-top: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: 13px; }
   .site-footer a { color: var(--on-surface-variant); text-decoration: none; }
   .site-footer a:hover { color: var(--primary); }
+  .lang-pick { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 12px; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface-container-low); font-size: 12px; }
+  .lang-pick select { border: 0; outline: 0; background: transparent; color: var(--primary); font: inherit; font-weight: 500; cursor: pointer; }
+  .lang-pick select option { background: var(--surface-container); color: var(--on-surface); }
 
   .player { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: #000; }
   .player-top {
@@ -791,21 +794,21 @@
     </a>
     <div class="bar-spacer"></div>
     <div class="status connecting" id="status" role="status" aria-live="polite">
-      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Подключение…</span>
+      <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText" data-i18n="status_connecting">Connecting…</span>
     </div>
     <button class="icon-btn" id="qrTopBtn" type="button" aria-label="Показать QR-код" title="Показать QR-код">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1"/></svg>
     </button>
-    <a class="btn ghost" href="console" title="Режим консоли (управление с телефона)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 17v3"/></svg><span class="btn-label">Консоль</span></a>
+    <a class="btn ghost" href="console" title="Режим консоли (управление с телефона)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 17v3"/></svg><span class="btn-label" data-i18n="nav_console">Console</span></a>
     <button class="btn ghost" id="padBtn" type="button" title="Геймпад на этом устройстве">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
-      <span class="btn-label">Геймпад</span>
+      <span class="btn-label" data-i18n="nav_gamepad">Gamepad</span>
     </button>
     <button class="btn tonal" id="connectBtn" type="button">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>
       </svg>
-      <span class="btn-label">Контроллер</span>
+      <span class="btn-label" data-i18n="nav_controller">Controller</span>
     </button>
   </div>
 </header>
@@ -814,46 +817,46 @@
   <section class="hero">
     <div>
       <span class="eyebrow"><span class="dot" aria-hidden="true"></span> P2P · AirConsole compatible</span>
-      <h1>Игры на большом экране.<br><span class="accent">Геймпад в кармане.</span></h1>
-      <p class="lead">Запускайте игры AirConsole прямо в браузере. Телефон подключается по WebRTC — без приложений, аккаунтов и проводов.</p>
+      <h1><span data-i18n="hero_title_1">Games on the big screen.</span><br><span class="accent" data-i18n="hero_title_2">Gamepad in your pocket.</span></h1>
+      <p class="lead" data-i18n="hero_lead">Launch AirConsole games right in your browser. Phones connect over WebRTC — no apps, accounts, or cables.</p>
       <div class="room-panel">
         <div>
-          <div class="room-label">Код комнаты</div>
+          <div class="room-label" data-i18n="room_code">Room code</div>
           <div class="room-code" id="code">-----</div>
         </div>
         <div class="room-side">
-          <span class="joined"><span class="dot" aria-hidden="true"></span><span id="controllerCount">0</span>&nbsp;подключено</span>
+          <span class="joined"><span class="dot" aria-hidden="true"></span><span id="controllerCount">0</span>&nbsp;<span data-i18n="connected_suffix">connected</span></span>
           <button class="btn ghost small" id="copyBtn" type="button">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
             </svg>
-            Ссылка
+            <span id="copyBtnText" data-i18n="link_btn">Link</span>
           </button>
         </div>
       </div>
       <form class="open-game" id="openGame" autocomplete="off">
-        <input id="gameLink" type="text" placeholder="Ссылка на игру или ID (например, …airconsole.com/play/…)" aria-label="Открыть игру по ссылке">
-        <button class="btn tonal" type="submit">Открыть</button>
+        <input id="gameLink" type="text" data-i18n-placeholder="open_link_placeholder" placeholder="Game link or ID (e.g. …airconsole.com/play/…)" aria-label="Open game link">
+        <button class="btn tonal" type="submit" data-i18n="open_btn">Open</button>
       </form>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="orb one"></div><div class="orb two"></div>
       <div class="float-chip chip-one">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 19c.3-2.3 1.4-3.8 3.2-4.2"/></svg>
-        <b>2–8</b> игроков
+        <b>2–8</b> <span data-i18n="chip_players">players</span>
       </div>
       <div class="phone">
         <div class="phone-screen">
           <div class="phone-top"><span>WATERCONSOLE</span><span>P2P</span></div>
-          <div class="phone-room"><span class="mini-label">Комната</span><b>WTRC</b></div>
+          <div class="phone-room"><span class="mini-label" data-i18n="phone_room">Room</span><b>WTRC</b></div>
           <div class="pad">
             <div class="stick"></div>
             <div class="ab"><span>A</span><span>B</span></div>
           </div>
-          <div class="phone-caption">Готов к игре</div>
+          <div class="phone-caption" data-i18n="phone_ready">Ready to play</div>
         </div>
       </div>
-      <div class="float-chip chip-two"><span class="dot" aria-hidden="true"></span><b>WebRTC</b> · низкая задержка</div>
+      <div class="float-chip chip-two"><span class="dot" aria-hidden="true"></span><b>WebRTC</b> · <span data-i18n="chip_low_latency">low latency</span></div>
     </div>
   </section>
 
@@ -864,12 +867,12 @@
     </div>
     <div class="section-head">
       <div>
-        <h2 id="catalogTitle">Игры AirConsole</h2>
-        <p class="section-sub"><span id="gameCount">Загружаем каталог…</span> · запуск в один клик</p>
+        <h2 id="catalogTitle" data-i18n="catalog_air">AirConsole Games</h2>
+        <p class="section-sub"><span id="gameCount" data-i18n="loading_catalog">Loading catalog…</span> · <span data-i18n="one_click">one-click launch</span></p>
       </div>
       <label class="search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-        <input id="search" type="search" placeholder="Найти игру" autocomplete="off" aria-label="Поиск игр">
+        <input id="search" type="search" data-i18n-placeholder="search_placeholder" placeholder="Find a game" autocomplete="off" aria-label="Find a game">
       </label>
     </div>
     <div class="chips" id="chips"></div>
@@ -885,16 +888,18 @@
     </div>
     <nav class="pager" id="pager" aria-label="Страницы каталога" hidden></nav>
     <div class="empty" id="empty" hidden>
-      <strong>Ничего не найдено</strong>
-      <span>Попробуйте другое название или категорию.</span>
+      <strong data-i18n="empty_title">Nothing found</strong>
+      <span data-i18n="empty_sub">Try another title or category.</span>
     </div>
   </section>
   <footer class="site-footer wrap">
-    <a href="docs/">Документация</a>
+    <a href="docs/" data-i18n="footer_docs">Documentation</a>
     <span aria-hidden="true">·</span>
-    <a href="docs/#turbowarp">Расширение TurboWarp</a>
+    <a href="docs/#turbowarp" data-i18n="footer_tw">TurboWarp Extension</a>
     <span aria-hidden="true">·</span>
-    <a href="docs/#sdk.md">AirConsole SDK</a>
+    <a href="docs/#sdk.md" data-i18n="footer_sdk">AirConsole SDK</a>
+    <span aria-hidden="true">·</span>
+    <label class="lang-pick"><span data-i18n="footer_lang">Language</span><select id="langSelect" aria-label="Language"></select></label>
   </footer>
 </main>
 
@@ -904,7 +909,7 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
     </button>
     <div class="player-title"><strong id="playName">Игра</strong><span id="playMeta"></span></div>
-    <div class="player-room">код <b id="playCode"></b></div>
+    <div class="player-room"><span data-i18n="code_prefix">code</span> <b id="playCode"></b></div>
     <div class="player-actions">
       <button class="icon-btn" id="qrBtn" type="button" aria-label="Показать QR-код" title="Показать QR-код">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1"/></svg>
@@ -928,8 +933,8 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
     </button>
     <iframe id="frame" title="Игра AirConsole" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
-    <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span>Загрузка игры…</span></div>
-    <div class="game-loading" id="hostActive" hidden><strong>Игра в отдельном окне</strong><span>Закройте всплывающее окно или верните игру сюда</span><button class="btn tonal small" id="hostReturnBtn" type="button" style="margin-top:10px">Вернуть сюда</button></div>
+    <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span data-i18n="loading_game">Loading game…</span></div>
+    <div class="game-loading" id="hostActive" hidden><strong data-i18n="host_window_title">Game in separate window</strong><span data-i18n="host_window_sub">Close the popup window or return the game here</span><button class="btn tonal small" id="hostReturnBtn" type="button" style="margin-top:10px" data-i18n="host_return_btn">Return here</button></div>
   </div>
 </section>
 
@@ -950,11 +955,11 @@
       <div class="sheet-actions">
         <button class="btn filled" id="playBtn" type="button">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-          Играть
+          <span data-i18n="play_btn">Play</span>
         </button>
-        <button class="btn ghost" id="shareBtn" type="button">Ссылка на игру</button>
-        <button class="btn ghost" id="removeCustomBtn" type="button" hidden>Удалить</button>
-        <a class="btn ghost" id="landingLink" target="_blank" rel="noopener">На AirConsole</a>
+        <button class="btn ghost" id="shareBtn" type="button" data-i18n="share_game_btn">Game link</button>
+        <button class="btn ghost" id="removeCustomBtn" type="button" data-i18n="delete_btn" hidden>Delete</button>
+        <a class="btn ghost" id="landingLink" target="_blank" rel="noopener" data-i18n="on_airconsole">On AirConsole</a>
       </div>
     </div>
   </div>
@@ -963,21 +968,21 @@
 <dialog id="addGameSheet" aria-label="Добавить игру">
   <div class="sheet-card join-card">
     <form class="add-body" id="addGameForm" novalidate>
-      <h2>Добавить игру</h2>
-      <p>Укажите ссылку на <code>screen.html</code>, папку игры, ссылку <code>airconsole.com/play/…</code> или ID.</p>
+      <h2 data-i18n="add_game_title">Add game</h2>
+      <p data-i18n="add_game_sub">Paste a link to screen.html, a game folder, airconsole.com/play/… or an ID.</p>
       <label class="add-field">
-        <span>Ссылка или ID</span>
+        <span data-i18n="add_game_url_label">Link or ID</span>
         <input id="addGameUrl" type="text" placeholder="https://example.com/game/screen.html" required autocomplete="off">
       </label>
       <label class="add-field">
-        <span>Название (необязательно)</span>
-        <input id="addGameName" type="text" placeholder="Моя игра" autocomplete="off">
+        <span data-i18n="add_game_name_label">Title (optional)</span>
+        <input id="addGameName" type="text" data-i18n-placeholder="add_game_name_ph" placeholder="My game" autocomplete="off">
       </label>
       <p class="add-error" id="addGameError" hidden></p>
       <div class="add-actions">
-        <button class="btn ghost" id="addGameCancel" type="button">Отмена</button>
-        <button class="btn tonal" type="submit">Добавить</button>
-        <button class="btn filled" id="addAndPlayBtn" type="button">Добавить и играть</button>
+        <button class="btn ghost" id="addGameCancel" type="button" data-i18n="cancel_btn">Cancel</button>
+        <button class="btn tonal" type="submit" data-i18n="add_btn">Add</button>
+        <button class="btn filled" id="addAndPlayBtn" type="button" data-i18n="add_play_btn">Add & Play</button>
       </div>
     </form>
   </div>
@@ -986,22 +991,22 @@
 <dialog id="joinSheet" aria-label="Подключить телефон">
   <div class="sheet-card join-card">
     <div class="join-body">
-      <h2>Подключите телефон</h2>
-      <p>Телефон станет контроллером. Приложение не нужно.</p>
+      <h2 data-i18n="join_title">Connect your phone</h2>
+      <p data-i18n="join_sub">Your phone becomes a controller. No app needed.</p>
       <div class="big-code" id="joinCode">-----</div>
       <div class="qr-wrap"><div id="joinQr" class="qr" aria-label="QR-код для подключения"></div></div>
       <div class="join-steps">
-        <div class="join-step"><b>1</b><span>Откройте ссылку на телефоне</span></div>
-        <div class="join-step"><b>2</b><span>Введите код комнаты или откройте ссылку с кодом</span></div>
-        <div class="join-step"><b>3</b><span>Управляйте игрой прямо с экрана телефона</span></div>
+        <div class="join-step"><b>1</b><span data-i18n="join_step_1">Open the link on your phone</span></div>
+        <div class="join-step"><b>2</b><span data-i18n="join_step_2">Enter the room code or open the link with code</span></div>
+        <div class="join-step"><b>3</b><span data-i18n="join_step_3">Control the game right from your phone screen</span></div>
       </div>
       <div class="link-row">
         <input id="controllerLink" readonly aria-label="Ссылка на контроллер">
-        <button class="btn tonal" id="joinCopy" type="button">Копировать</button>
+        <button class="btn tonal" id="joinCopy" type="button" data-i18n="copy_btn">Copy</button>
       </div>
       <div class="join-actions">
-        <a class="btn ghost" id="openController" target="_blank" rel="noopener">Открыть контроллер</a>
-        <button class="btn ghost" id="joinClose" type="button">Закрыть</button>
+        <a class="btn ghost" id="openController" target="_blank" rel="noopener" data-i18n="open_controller_btn">Open controller</a>
+        <button class="btn ghost" id="joinClose" type="button" data-i18n="close_btn">Close</button>
       </div>
     </div>
   </div>
@@ -1009,8 +1014,8 @@
 
 <aside class="local-pad" id="localPad" hidden aria-label="Локальный геймпад">
   <div class="local-pad-head">
-    <strong>Геймпад</strong>
-    <span>этот ПК</span>
+    <strong data-i18n="local_pad_title">Gamepad</strong>
+    <span data-i18n="local_pad_pc">this PC</span>
     <button class="icon-btn small-icon" id="padPopBtn" type="button" aria-label="Открыть контроллер в окне" title="Открыть контроллер в окне">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
     </button>
@@ -1024,7 +1029,10 @@
 <div class="snack" id="snack" role="status" aria-live="polite"></div>
 
 <script src="qr.min.js"></script>
+<script src="i18n.js"></script>
 <script>
+const { t, applyDom, mountSelect, getLang } = WC_I18N;
+document.title = t('page_title');
 const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/[^/]*$/, '');
 const code = (location.hash.slice(1).match(/^[a-z0-9]{4,8}$/i) || [Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('')])[0].toUpperCase();
@@ -1044,7 +1052,7 @@ renderQr();
 
 const devices = [{
   location: '', custom: {}, uid: 'screen', nickname: 'Screen', players: [],
-  auth: false, premium: false, language: 'ru', client: { app: 'browser', version: 1 },
+  auth: false, premium: false, language: getLang(), client: { app: 'browser', version: 1 },
 }];
 const peers = new Map(); // signaling id -> { pc, ch, deviceId }
 const PAGE_SIZE = 24;
@@ -1080,7 +1088,7 @@ const sendPeers = (m) => peers.forEach((p, sid) => sendToPeer(p, sid, m));
 const broadcast = (m) => { post(m); sendPeers(m); };
 const toDevice = (id, m) => peers.forEach((p, sid) => { if (p.deviceId === id) sendToPeer(p, sid, m); });
 
-const categoryNames = { coop: 'Кооператив', pvp: 'Битва', card: 'Карточные', sport: 'Спорт', local: 'Локальная', custom: 'Своя игра' };
+const categoryNames = { coop: 'cat_coop', pvp: 'cat_pvp', card: 'cat_card', sport: 'cat_sport', local: 'cat_local', custom: 'cat_custom' };
 const controllerLocation = (screen) => {
   const value = String(screen || '').trim();
   if (!value) return '';
@@ -1094,14 +1102,14 @@ const controllerLocation = (screen) => {
     return value.replace(/screen\.html(\?.*)?$/i, 'controller.html$1');
   }
 };
-const categoryLabel = (c) => categoryNames[c] || (c ? c[0].toUpperCase() + c.slice(1) : 'Игра');
+const categoryLabel = (c) => categoryNames[c] ? t(categoryNames[c]) : (c ? c[0].toUpperCase() + c.slice(1) : t('cat_game'));
 const playersLabel = (g) => g.max && g.max !== g.min ? g.min + '–' + g.max : String(g.min) + (g.max ? '' : '+');
 const plural = (n, one, few, many) => {
   const m10 = n % 10, m100 = n % 100;
   if (m10 === 1 && m100 !== 11) return one;
   return m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
 };
-const playersText = (g) => playersLabel(g) + ' ' + (g.max ? plural(g.max, 'игрок', 'игрока', 'игроков') : 'игроков');
+const playersText = (g) => playersLabel(g) + ' ' + t('players_word');
 
 function snack(text) {
   const el = $('snack');
@@ -1112,7 +1120,7 @@ function snack(text) {
 }
 
 function toastCopy(text) {
-  const done = () => snack('Ссылка скопирована');
+  const done = () => snack(t('snack_copied'));
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text));
   } else fallbackCopy(text);
@@ -1124,8 +1132,8 @@ function fallbackCopy(text) {
   input.style.opacity = '0';
   document.body.append(input);
   input.select();
-  try { document.execCommand('copy'); snack('Ссылка скопирована'); }
-  catch { snack('Скопируйте ссылку вручную'); }
+  try { document.execCommand('copy'); snack(t('snack_copied')); }
+  catch { snack(t('snack_copy_manual')); }
   input.remove();
 }
 
@@ -1169,7 +1177,7 @@ const togglePad = (show) => {
     $('localPad').hidden = true;
     if (show !== false) {
       state.padWin.focus();
-      snack('Контроллер открыт в отдельном окне');
+      snack(t('snack_pad_win'));
     }
     return;
   }
@@ -1180,7 +1188,7 @@ const togglePad = (show) => {
 };
 const openPadWindow = () => {
   const w = window.open(base + 'controller.html?code=' + encodeURIComponent(code), 'waterconsole-pad', 'popup,width=420,height=760');
-  if (!w) { snack('Разрешите всплывающие окна'); return; }
+  if (!w) { snack(t('snack_allow_popups')); return; }
   state.padWin = w;
   $('localPad').hidden = true;
   $('padFrame').src = 'about:blank';
@@ -1204,7 +1212,7 @@ $('popBtn').onclick = openGameWindow;
 $('hostReturnBtn').onclick = closeHostWindow;
 
 if (navigator.share) {
-  $('copyBtn').textContent = 'Поделиться';
+  $('copyBtnText').textContent = t('share_btn');
   $('copyBtn').onclick = () => navigator.share({ title: 'WaterConsole', text: 'Код комнаты ' + code, url: controllerUrl }).catch(() => {});
 }
 
@@ -1218,11 +1226,11 @@ function connectSignal() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(proto + '//' + location.host + base + 'signal');
   state.ws = ws;
-  setStatus('connecting', 'Подключение…');
+  setStatus('connecting', t('status_connecting'));
   ws.onopen = () => {
     if (state.ws !== ws) return;
     send({ type: 'hello', role: 'screen', code });
-    setStatus('online', 'На связи');
+    setStatus('online', t('status_online'));
   };
   ws.onmessage = (e) => {
     if (state.ws !== ws) return;
@@ -1230,7 +1238,7 @@ function connectSignal() {
   };
   ws.onclose = () => {
     if (state.ws !== ws) return;
-    setStatus('offline', 'Нет связи');
+    setStatus('offline', t('status_offline'));
     setTimeout(connectSignal, 2500);
   };
 }
@@ -1281,7 +1289,7 @@ async function connectPeer(id) {
     peer.deviceId = devId;
     devices[devId] = {
       location: state.playing ? controllerLocation(state.playing.screen) : '', custom: {}, uid: 'guest-' + devId,
-      nickname: 'Игрок ' + devId, language: 'ru', auth: false, premium: false,
+      nickname: t('player_word') + ' ' + devId, language: getLang(), auth: false, premium: false,
       client: { app: 'browser', version: 1 },
     };
     sendToPeer(peer, id, state.playing ? sessionFor(devId) : { type: 'ac', action: 'lobby', deviceId: devId, code });
@@ -1397,7 +1405,7 @@ function resetDevicesState(locationUrl) {
 }
 
 function launchGame(game) {
-  if (!game || !game.screen) { snack('Не удалось определить адрес игры'); return; }
+  if (!game || !game.screen) { snack(t('snack_bad_addr')); return; }
   const screenUrl = new URL(game.screen, location.href).href;
   state.playing = { ...game, screen: screenUrl };
   state.gameLocation = screenUrl;
@@ -1418,7 +1426,7 @@ function launchGame(game) {
   });
   if ($('sheet').open) $('sheet').close();
   history.replaceState(null, '', location.pathname + '?g=' + encodeURIComponent(game.id) + location.hash);
-  snack('Запускаем «' + game.name + '»');
+  snack(t('snack_launching', { name: game.name }));
 }
 
 function openGameWindow() {
@@ -1426,7 +1434,7 @@ function openGameWindow() {
   const url = base + 'game.html?src=' + encodeURIComponent(state.playing.screen)
     + '&name=' + encodeURIComponent(state.playing.name);
   const w = window.open(url, 'waterconsole-game', 'popup,width=1280,height=760');
-  if (!w) { snack('Разрешите всплывающие окна'); return; }
+  if (!w) { snack(t('snack_allow_popups')); return; }
   state.host = w;
   $('frame').hidden = true;
   $('frame').src = 'about:blank';
@@ -1436,7 +1444,7 @@ function openGameWindow() {
   state.hostTimer = setInterval(() => {
     if (!state.host || state.host.closed) closeHostWindow();
   }, 500);
-  snack('Игра открыта в отдельном окне');
+  snack(t('snack_opened_win'));
 }
 
 function closeHostWindow() {
@@ -1486,7 +1494,7 @@ function openSheet(game) {
   $('sheetPlayers').textContent = playersText(game);
   $('sheetCat').textContent = categoryLabel(game.category);
   $('sheetName').textContent = game.name;
-  $('sheetAuthor').textContent = game.author ? 'от ' + game.author : '';
+  $('sheetAuthor').textContent = game.author ? t('by_author') + game.author : '';
   $('sheetDesc').textContent = game.description;
   const link = $('landingLink');
   if (game.landing) { link.href = game.landing; link.hidden = false; } else link.hidden = true;
@@ -1498,7 +1506,7 @@ function openSheet(game) {
       saveCustomGames(state.customGames);
       $('sheet').close();
       renderGames();
-      snack('Игра удалена из списка');
+      snack(t('snack_deleted'));
     };
   } else rmBtn.hidden = true;
   $('playBtn').onclick = () => launchGame(game);
@@ -1612,7 +1620,7 @@ function parseGameInput(value, depth = 0) {
 
 function openGameInput(value) {
   const parsed = parseGameInput(value);
-  if (!parsed) { snack('Вставьте ссылку на игру или ID'); return; }
+  if (!parsed) { snack(t('snack_enter_link')); return; }
   if (parsed.error) { snack(parsed.error); return; }
   launchGame(parsed.game);
 }
@@ -1640,10 +1648,10 @@ function addGameCard() {
   body.className = 'game-body';
   const name = document.createElement('div');
   name.className = 'game-name';
-  name.textContent = 'Добавить игру';
+  name.textContent = t('add_game_title');
   const cat = document.createElement('div');
   cat.className = 'game-cat';
-  cat.textContent = 'По ссылке или ID';
+  cat.textContent = t('add_game_hint');
   body.append(name, cat);
   el.append(cover, body);
   el.addEventListener('click', openAddGameModal);
@@ -1683,7 +1691,7 @@ function saveAddedGame(andPlay) {
   saveCustomGames(state.customGames);
   $('addGameSheet').close();
   setTab('waterconsole');
-  snack('Игра «' + entry.name + '» добавлена');
+  snack(t('snack_added', { name: entry.name }));
   if (andPlay) launchGame(entry);
 }
 
@@ -1768,8 +1776,8 @@ function renderGames() {
     renderPager(totalPages);
     const totalCount = state.customGames.length + state.localGames.length;
     $('gameCount').textContent = state.query
-      ? games.length + ' из ' + totalCount
-      : totalCount + ' ' + plural(totalCount, 'игра', 'игры', 'игр');
+      ? games.length + ' ' + t('of_word') + ' ' + totalCount
+      : totalCount + ' ' + t('games_word');
     return;
   }
 
@@ -1785,14 +1793,14 @@ function renderGames() {
   $('empty').hidden = games.length > 0;
   renderPager(games.length > 0 ? totalPages : 0);
   if (games.length === 0) {
-    $('gameCount').textContent = '0 игр';
+    $('gameCount').textContent = '0 ' + t('games_word');
   } else if (state.query || state.category !== 'all') {
-    $('gameCount').textContent = games.length + ' из ' + state.games.length + (totalPages > 1 ? ' · стр. ' + state.page + '/' + totalPages : '');
+    $('gameCount').textContent = games.length + ' ' + t('of_word') + ' ' + state.games.length + (totalPages > 1 ? ' · ' + t('page_word') + ' ' + state.page + '/' + totalPages : '');
   } else {
     const end = Math.min(start + slice.length, games.length);
     $('gameCount').textContent = totalPages > 1
-      ? (start + 1) + '–' + end + ' из ' + state.games.length
-      : state.games.length + ' игр';
+      ? (start + 1) + '–' + end + ' ' + t('of_word') + ' ' + state.games.length
+      : state.games.length + ' ' + t('games_word');
   }
 }
 
@@ -1804,7 +1812,7 @@ function setTab(next) {
   $('tabAir').setAttribute('aria-selected', String(!isWater));
   $('tabWater').classList.toggle('active', isWater);
   $('tabWater').setAttribute('aria-selected', String(isWater));
-  $('catalogTitle').textContent = isWater ? 'Игры WaterConsole' : 'Игры AirConsole';
+  $('catalogTitle').textContent = isWater ? t('catalog_water') : t('catalog_air');
   $('chips').hidden = isWater;
   renderGames();
 }
@@ -1819,7 +1827,7 @@ function renderChips() {
     b.type = 'button';
     b.className = 'chip' + (state.category === c ? ' active' : '');
     const count = c === 'all' ? state.games.length : state.games.filter((g) => g.category === c).length;
-    b.textContent = (c === 'all' ? 'Все' : categoryLabel(c)) + ' · ' + count;
+    b.textContent = (c === 'all' ? t('cat_all') : categoryLabel(c)) + ' · ' + count;
     b.addEventListener('click', () => {
       state.category = c;
       state.page = 1;
@@ -1862,21 +1870,21 @@ async function loadLocalGames() {
 function renderCatalogError() {
   $('games').replaceChildren();
   $('pager').hidden = true;
-  $('gameCount').textContent = 'Каталог недоступен';
+  $('gameCount').textContent = t('err_catalog_unavail');
   $('empty').hidden = false;
   $('empty').replaceChildren();
   const title = document.createElement('strong');
-  title.textContent = 'Не удалось загрузить игры';
+  title.textContent = t('err_load_title');
   const sub = document.createElement('span');
-  sub.textContent = 'Проверьте соединение и попробуйте ещё раз.';
+  sub.textContent = t('err_load_sub');
   const retry = document.createElement('button');
   retry.className = 'btn tonal small';
   retry.type = 'button';
-  retry.textContent = 'Повторить';
+  retry.textContent = t('retry_btn');
   retry.onclick = () => {
     state.catalogError = false;
     $('empty').hidden = true;
-    $('gameCount').textContent = 'Загружаем каталог…';
+    $('gameCount').textContent = t('loading_catalog');
     loadCatalog();
   };
   $('empty').append(title, sub, retry);
@@ -1908,6 +1916,16 @@ async function loadCatalog() {
   }
 }
 
+applyDom();
+mountSelect($('langSelect'), () => {
+  document.title = t('page_title');
+  devices[0].language = getLang();
+  $('catalogTitle').textContent = state.tab === 'waterconsole' ? t('catalog_water') : t('catalog_air');
+  if (navigator.share) $('copyBtnText').textContent = t('share_btn');
+  setStatus(state.ws && state.ws.readyState === 1 ? 'online' : 'connecting', state.ws && state.ws.readyState === 1 ? t('status_online') : t('status_connecting'));
+  renderChips();
+  renderGames();
+});
 connectSignal();
 loadLocalGames();
 loadCatalog();

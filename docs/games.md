@@ -1,12 +1,12 @@
-# Каталог игр, ссылки и локальные игры
+# Game Catalog, Links, and Local Games
 
-## Каталог `/api/games`
+## `/api/games` Catalog
 
-`server.mjs` запрашивает `CATALOG_URL` (по умолчанию `https://www.airconsole.com/games`) и кэширует результат в памяти на 10 минут (`Cache-Control: public, max-age=300`). При сбое внешнего API, если в памяти уже есть прошлый снимок каталога, сервер отдаёт stale-кэш с заголовком `x-catalog-stale: 1` и `cache-control: no-store`; если кэша нет — `502 { "error": "catalog_unavailable" }`.
+`server.mjs` fetches `CATALOG_URL` (default `https://www.airconsole.com/games`) and caches it in memory for 10 minutes (`Cache-Control: public, max-age=300`). If the upstream request fails while a cached snapshot exists, the server serves the stale cache with `x-catalog-stale: 1` and `cache-control: no-store`; otherwise it returns `502 { "error": "catalog_unavailable" }`.
 
-### Нормализация записи игры
+### Entry Normalization
 
-Из ответа AirConsole отбираются игры, у которых есть `name`, `is_available !== false` и строковый `live`. Список сортируется по `ranking` и преобразуется в формат:
+Entries with `name`, `is_available !== false`, and a string `live` field are sorted by `ranking` and normalized to:
 
 ```json
 {
@@ -23,43 +23,38 @@
 }
 ```
 
-Правила нормализации в `server.mjs`:
-- `http:` в `live` и `cover` заменяется на `https:`, протокол-относительные `//` — на `https://`.
-- К `live` дописывается `screen.html` (со слешем, если его нет).
-- `landing_url` преобразуется в абсолютный URL относительно `https://www.airconsole.com`.
-- Для контроллеров `screen.html` и `controller.html` заменяют суффикс `screen.html` на `controller.html`.
+- `http:` in `live` and `cover` is upgraded to `https:`, protocol-relative `//` becomes `https://`.
+- `screen.html` is appended to `live`.
+- `landing_url` is resolved against `https://www.airconsole.com`.
+- Controllers replace `screen.html` with `controller.html` (preserving query parameters).
 
-## Ссылки на игры и `/p?g=`
+## Tabs, Pagination, and Custom `+` Card
 
-`server.mjs` отдаёт `public/screen.html` для путей `/`, `/p` и `/g`.
+The lobby (`screen.html` and `console.html`) splits games into two tabs:
+- **AirConsole** — paginated catalog (**24 games per page** so cover images load incrementally), with category chips and search.
+- **WaterConsole** — local games served from `GET /api/local-games` (`public/demo/` and `public/games/*/`) plus custom games added via the **`+` (Add game)** card and persisted in `localStorage`.
 
-Поддерживаются форматы ввода в поле «Ссылка на игру или ID» и в query-параметре `?g=` (или `?game=`):
-- Точный ID игры из каталога (`ch.chessclub.airpegasus`).
-- Ссылка на страницу игры AirConsole (`https://www.airconsole.com/play/...` или `/play/...`).
-- Прямой URL на `.../screen.html` (или домен/папка без `screen.html` — дописывается автоматически).
-- `http://` автоматически повышается до `https://` (кроме `localhost` и `127.0.0.1`).
-- Если каталог недоступен (офлайн-фолбэк), прямые URL-ссылки в `/p?g=https://...` всё равно запускаются; для ID показывается уведомление без падения страницы.
+## Direct Game Links (`/p?g=`)
 
-## Вкладки, пагинация и своя карточка (`+`)
+`server.mjs` serves `public/screen.html` on `/`, `/p`, and `/g`. Both the lobby input box and `?g=` / `?game=` accept:
+- Exact catalog ID (`ch.chessclub.airpegasus`).
+- `airconsole.com/play/...` or `/play/...` links.
+- Direct `.../screen.html` URLs or domain/folder paths (`screen.html` is appended automatically).
+- `http://` is upgraded to `https://` (except `localhost` and `127.0.0.1`).
+- Direct URLs in `/p?g=https://...` still launch even if `/api/games` is unavailable.
 
-В лобби (`public/screen.html`) каталог разделён на две вкладки:
-- **AirConsole** — каталог `/api/games` с постраничным выводом по **24 карточки** на страницу (чтобы не загружать все 180 обложек сразу), фильтрацией по категориям и поиском.
-- **WaterConsole** — локальные игры с сервера (`GET /api/local-games`: `public/demo/` и `public/games/*/`) и пользовательские игры, добавленные вручную через первую карточку **`+` («Добавить игру»)** и сохранённые в `localStorage`.
+## Adding Your Own Local Game
 
-## Как добавить свою игру локально
-
-1. Положите файлы игры в `public/games/<slug>/` — обязательно должны быть:
+1. Place game files under `public/games/<slug>/` with:
    - `public/games/<slug>/screen.html`
    - `public/games/<slug>/controller.html`
-2. В коде игры подключайте локальный SDK: `<script src="../../airconsole.js"></script>` (или `https://www.airconsole.com/api/airconsole-1.9.0.js`).
-3. Откройте игру в WaterConsole по ссылке:
-   `https://vi2.hs.vc/abcd/waterconsole/p?g=games/<slug>/screen.html`
-   (или введите `games/<slug>/screen.html` в поле открытия игры в лобби).
+2. Include `<script src="../../airconsole.js"></script>` (or CDN SDK).
+3. Your game appears automatically in the **WaterConsole** tab, or via `/p?g=games/<slug>/screen.html`.
 
-В репозитории уже есть минимальный пример в `public/demo/` (`demo/screen.html` и `demo/controller.html`).
+A minimal example is bundled in `public/demo/`.
 
-## Ограничения
+## Limits
 
-- **STUN без TURN:** используется публичный сервер `stun:stun.l.google.com:19302`. За симметричным NAT P2P WebRTC может не установиться — через 4 секунды трафик автоматически пойдёт через WebSocket relay (`server.mjs`). Для прямого P2P в сложных сетях нужен собственный TURN-сервер.
-- **CORS / X-Frame-Options:** внешние игры работают, пока их хостинг разрешает встраивание в `<iframe>`. Если сторонний хост блокирует iframe, соберите игру локально в `public/games/<slug>/`.
-- **Контроллер airconsole.com:** штатное мобильное приложение AirConsole и страница `airconsole.com` общаются только с серверами N-Dream и не подключаются к WaterConsole — используйте `controller.html`.
+- **STUN without TURN:** uses `stun:stun.l.google.com:19302`. Behind symmetric NAT, WebRTC fails over to WebSocket relay after 4 seconds.
+- **CORS / X-Frame-Options:** external games work as long as their host permits iframing.
+- **Official airconsole.com controller:** N-Dream's mobile app/website only talks to N-Dream servers; use `controller.html`.

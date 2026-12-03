@@ -1,82 +1,32 @@
-# Расширение WaterConsole для TurboWarp
+# WaterConsole Extension for TurboWarp
 
-Unsandboxed-расширение `airconsole.js` позволяет создавать игры и контроллеры для WaterConsole прямо в TurboWarp (или использовать экран из TurboWarp вместе с обычным телефонным `controller.html`).
+Unsandboxed extension `airconsole.js` lets you build WaterConsole screen and controller games directly in TurboWarp (or pair a TurboWarp screen with the standard phone `controller.html`).
 
-URL расширения:
+Extension URL:
 
 ```text
 https://vi2.hs.vc/abcd/waterconsole/turbowarp/airconsole.js
 ```
 
-В репозитории также есть готовый пустой шаблон [template.sb3](./template.sb3) с уже прописанным расширением.
+A starter template [template.sb3](./template.sb3) with the extension preconfigured is included.
 
-## Как подключить в TurboWarp
+## Loading in TurboWarp
 
-1. Откройте [TurboWarp Editor](https://turbowarp.org/editor.html) (или загрузите [template.sb3](./template.sb3)).
-2. Нажмите **Добавить расширение** (внизу слева) → **Пользовательское расширение (Custom Extension)** → вкладка **URL**.
-3. Вставьте:
-   `https://vi2.hs.vc/abcd/waterconsole/turbowarp/airconsole.js`
-4. Обязательно отметьте галочку **Run extension without sandbox** (без песочницы) и нажмите **Load**.
+1. Open [TurboWarp Editor](https://turbowarp.org/editor.html) (or load [template.sb3](./template.sb3)).
+2. Click **Add Extension** → **Custom Extension** → **URL**.
+3. Enter `https://vi2.hs.vc/abcd/waterconsole/turbowarp/airconsole.js`.
+4. Check **Run extension without sandbox** and click **Load**.
 
-> Расширение работает поверх WebSocket-сигналинга `wss://vi2.hs.vc/abcd/waterconsole/signal` (через `relay`), поэтому проходит за NAT без настройки TURN. При запуске упакованного проекта внутри `<iframe>` хоста WaterConsole оно также автоматически подхватывает `postMessage`-мост родительского окна.
+> The extension communicates over `wss://vi2.hs.vc/abcd/waterconsole/signal` (`relay`), so it works behind NAT without TURN. When packaged and embedded inside WaterConsole's `screen.html` iframe, it automatically bridges via `window.parent.postMessage`.
 
-## Блоки расширения (`id: waterconsole`)
+## Blocks (`id: waterconsole`)
 
-### Общие и события
-- `выбрать роль [screen | controller]` — переключает режим работы и запускает экранную сессию (для `controller` соединение открывается блоком `подключиться с кодом [...]`).
-- `сервер сигналинга [url]` — переопределяет WebSocket-адрес (по умолчанию `wss://vi2.hs.vc/abcd/waterconsole/signal`, удобно для локального `ws://localhost:4872/signal`).
-- `статус соединения` — возвращает `'connected'`, `'connecting'` или `'disconnected'`.
-- `подключено?` — булев статус подключения.
-- `когда устройство подключилось` (hat) — срабатывает при входе контроллера (или подключении контроллера к комнате).
-- `когда устройство отключилось` (hat) — срабатывает при выходе контроллера (или закрытии экрана).
-- `когда получено сообщение` (hat) — срабатывает при поступлении нового сообщения.
+- **General & Events:** role selector (`screen` | `controller`), signaling server URL, connection status, `when device connected` / `when device disconnected` / `when message received` hat blocks.
+- **Screen:** open room with code, room code, controller count, active players list/setter, send JSON to player / broadcast, connected/disconnected device ID, device state getter/setter, open game URL, vibrate player.
+- **Controller:** connect with room code, my ID, send JSON data, received data / sender ID, vibrate self, JSON field helper.
 
-### Screen (экран)
-- `открыть комнату с кодом [code]` — запускает комнату с заданным кодом (4–8 символов) или случайным, если поле пустое.
-- `код комнаты` — возвращает текущий код комнаты (например, `WTRC5`).
-- `число контроллеров` — количество подключённых игроков.
-- `активные игроки [список]` / `активные игроки` — задаёт и возвращает JSON-список `deviceId` активных игроков (`[1,2]` или число игроков `2`).
-- `отправить [данные] игроку [id]` — отправляет JSON-строку (или текст) конкретному `deviceId`.
-- `отправить всем [данные]` — рассылает сообщение всем контроллерам.
-- `подключившееся устройство` / `отключившееся устройство` — `deviceId` последнего подключившегося/отключившегося игрока.
-- `устройство [id] подключилось?` — проверяет, активен ли `deviceId`.
-- `устройство [id] состояние [json]` / `состояние устройства [id]` — читает и обновляет `custom`-состояние устройства (JSON-строкой).
-- `открыть игру [url]` — отправляет контроллерам команду загрузить страницу контроллера по URL игры.
-- `вибрация [ms] мс игроку [id]` — вызывает вибрацию на телефоне (`all` или конкретный `deviceId`).
+## Packaging via TurboWarp Packager
 
-### Controller (контроллер)
-- `подключиться с кодом [code]` — подключается к комнате с кодом экрана.
-- `мой id` — возвращает назначенный `deviceId` (1, 2, …; для экрана — `0`, до назначения — `-1`).
-- `отправить [данные]` — отправляет JSON-строку экрану.
-- `получено` / `получено от` — данные последнего сообщения (JSON-строка) и `deviceId` отправителя.
-- `вибрация [ms] мс` — локальная вибрация устройства (`navigator.vibrate`).
-- `поле [key] из [json]` — удобный helper для чтения поля из JSON-ответа без ручного парсинга в Scratch.
-
-## Пример минимальной игры
-
-### Вариант 1: экран на TurboWarp + контроллер на TurboWarp
-
-**Скрипт экрана (`screen`):**
-1. `Когда нажата зелёная кнопка` → `выбрать роль [screen]` → показать переменную/текст `код комнаты`.
-2. `когда устройство подключилось` → `отправить всем [{"msg":"welcome"}]`.
-3. `когда получено сообщение` → проверить `поле [btn] из (получено)` == `jump` → прыгнуть персонажем игрока `получено от`.
-
-**Скрипт контроллера (`controller`):**
-1. `Когда нажата зелёная кнопка` → спросить код комнаты → `подключиться с кодом (ответ)`.
-2. При нажатии спрайта-кнопки `Прыжок` → `отправить [{"btn":"jump"}]`.
-3. `когда получено сообщение` → если `поле [hit] из (получено)` == `1`, вызвать `вибрация [150] мс`.
-
-### Вариант 2: экран на TurboWarp + телефонный `controller.html`
-
-Запустите экран с ролью `screen`, откройте на телефоне `https://vi2.hs.vc/abcd/waterconsole/controller.html?code=<КОД>` и вызовите в проекте `открыть игру [https://.../screen.html]` — телефоны автоматически загрузят `controller.html` указанной игры и будут слать сообщения прямо в TurboWarp-проект.
-
-## Как собрать `.sb3` и упаковать через TurboWarp Packager
-
-1. Сохраните экранный проект как `screen.sb3` и (если нужен свой контроллер) контроллерный проект как `controller.sb3`.
-2. Откройте [TurboWarp Packager](https://packager.turbowarp.org/).
-3. Загрузите `screen.sb3`:
-   - В разделе **Custom Extensions** убедитесь, что указан `https://vi2.hs.vc/abcd/waterconsole/turbowarp/airconsole.js`.
-   - **Environment**: `Plain HTML (Standalone)` (или `Zip`).
-   - Сохраните результат как `screen.html`.
-4. Аналогично упакуйте `controller.sb3` в `controller.html` (если делаете свой контроллер на TurboWarp).
-5. Положите оба файла в `/root/waterconsole/public/games/<my-game>/` и запустите игру в WaterConsole по ссылке `/abcd/waterconsole/p?g=games/<my-game>/screen.html`.
+1. Save `screen.sb3` (and optionally `controller.sb3`).
+2. Package in [TurboWarp Packager](https://packager.turbowarp.org/) as **Plain HTML** (`screen.html` / `controller.html`) with the unsandboxed extension URL preserved.
+3. Place the output in `/root/waterconsole/public/games/<slug>/` to see it under the **WaterConsole** tab or launch via `/p?g=games/<slug>/screen.html`.

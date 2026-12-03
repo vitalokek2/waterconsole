@@ -1,11 +1,11 @@
-# Документация WaterConsole
+# WaterConsole Documentation
 
-WaterConsole — AirConsole-совместимый хост игр без зависимости от серверов N-Dream. Игры запускаются в браузере (встроенный iframe или отдельное popup-окно), а смартфоны подключаются как контроллеры по WebRTC DataChannel с автоматическим фолбэком на WebSocket relay.
+WaterConsole is an AirConsole-compatible game host with no runtime dependency on N-Dream servers. Games run in the browser (embedded iframe, dedicated popup window, or TV Console Mode), while smartphones connect as controllers over WebRTC DataChannel with automatic WebSocket relay fallback.
 
-## Разделы
+## Sections
 
-- [architecture.md](./architecture.md) — архитектура, протокол сигналинга, WebRTC vs relay, таблица `action` и `set`-ключей, таймауты.
-- [deploy.md](./deploy.md) — схема деплоя (`systemd`, `nginx`), порты, обновление и диагностика.
-- [games.md](./games.md) — каталог `/api/games`, нормализация записей, короткие ссылки `/p?g=`, локальные игры в `public/games/` и ограничения NAT/STUN.
-- [sdk.md](./sdk.md) — совместимость с `airconsole.js`: поддержанные методы, события и заглушки.
-- [../public/turbowarp/README.md](../public/turbowarp/README.md) — расширение WaterConsole для TurboWarp (unsandboxed).
+- [architecture.md](./architecture.md) — system architecture, signaling protocol, WebRTC vs relay, `action` and `set` key tables, timeouts.
+- [deploy.md](./deploy.md) — deployment setup (`systemd`, `nginx`), ports, updates, and diagnostics.
+- [games.md](./games.md) — `/api/games` catalog, normalization, short `/p?g=` links, tabs & pagination, local games in `public/games/`, and NAT/STUN limits.
+- [sdk.md](./sdk.md) — `airconsole.js` compatibility: supported methods, events, and stubs.
+- [../public/turbowarp/README.md](../public/turbowarp/README.md) — WaterConsole unsandboxed extension for TurboWarp.

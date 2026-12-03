@@ -123,7 +123,14 @@ try {
   }
   const mdRes = await fetch(`http://127.0.0.1:${port}/docs/architecture.md`);
   assert.equal(mdRes.status, 200);
-  assert.match(await mdRes.text(), /Архитектура/);
+  assert.match(await mdRes.text(), /Architecture/);
+
+  const ruMdRes = await fetch(`http://127.0.0.1:${port}/docs/ru/architecture.md`);
+  assert.equal(ruMdRes.status, 200);
+  assert.match(await ruMdRes.text(), /Архитектура/);
+
+  const i18nRes = await fetch(`http://127.0.0.1:${port}/i18n.js`);
+  assert.equal(i18nRes.status, 200);
 
   const travRes = await fetch(`http://127.0.0.1:${port}/docs/../server.mjs`);
   assert.ok(travRes.status === 403 || travRes.status === 404);

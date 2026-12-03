@@ -1,16 +1,16 @@
-# Деплой и эксплуатация
+# Deployment and Operations
 
-## Схема окружения
+## Environment Layout
 
-- Каталог проекта: `/root/waterconsole`
-- Публичный URL: `https://vi2.hs.vc/abcd/waterconsole/`
-- WebSocket сигналинг: `wss://vi2.hs.vc/abcd/waterconsole/signal`
-- Процесс Node.js слушает `127.0.0.1:4872` (переменная `WATERCONSOLE_PORT=4872` или `PORT`).
-- Зависимость одна: `ws` (ESM, Node.js).
+- Project directory: `/root/waterconsole`
+- Public URL: `https://vi2.hs.vc/abcd/waterconsole/`
+- WebSocket signaling: `wss://vi2.hs.vc/abcd/waterconsole/signal`
+- Node.js process listens on `127.0.0.1:4872` (`WATERCONSOLE_PORT=4872` or `PORT`).
+- Single runtime dependency: `ws` (ESM, Node.js).
 
-## Systemd unit
+## Systemd Unit
 
-Файл `/etc/systemd/system/waterconsole.service`:
+File `/etc/systemd/system/waterconsole.service`:
 
 ```ini
 [Unit]
@@ -30,9 +30,9 @@ RestartSec=2
 WantedBy=multi-user.target
 ```
 
-## Конфигурация Nginx
+## Nginx Configuration
 
-Файл `/etc/nginx/sites-available/vi2.conf`:
+File `/etc/nginx/sites-available/vi2.conf`:
 
 ```nginx
 location = /abcd/waterconsole {
@@ -60,12 +60,12 @@ location /abcd/waterconsole/ {
 }
 ```
 
-> Для WebSocket-сигналинга `proxy_read_timeout` и `proxy_send_timeout` выставлены в `86400s`, чтобы длинные игровые сессии не рвались со стороны nginx.
+> `proxy_read_timeout` and `proxy_send_timeout` are set to `86400s` on `/signal` so long gaming sessions are not dropped by nginx.
 
-## Как обновлять проект
+## Updating
 
-- Изменения в `public/` (`screen.html`, `controller.html`, `game.html`, `turbowarp/`, `games/`, `qr.min.js`) **не требуют рестарта** — `server.mjs` читает файлы с диска на каждый запрос.
-- Изменения в `server.mjs` **требуют перезапуска сервиса**:
+- Edits under `public/` (`screen.html`, `console.html`, `controller.html`, `game.html`, `docs.html`, `turbowarp/`, `games/`) take effect immediately — `server.mjs` reads files from disk per request.
+- Edits to `server.mjs` require restarting the systemd service:
 
 ```bash
 cd /root/waterconsole
@@ -73,23 +73,19 @@ node --check server.mjs
 systemctl restart waterconsole && systemctl is-active waterconsole
 ```
 
-- При изменении `vi2.conf`:
+- After editing `vi2.conf`:
 
 ```bash
 nginx -t && systemctl reload nginx
 ```
 
-## Диагностика
+## Diagnostics
 
 ```bash
-# Статус сервиса и последние 100 строк логов
 systemctl status waterconsole --no-pager
 journalctl -u waterconsole -n 100 --no-pager
-
-# Проверка, что процесс слушает порт 4872
 ss -ltnp | grep 4872
 
-# Проверка эндпоинтов и автотест
 cd /root/waterconsole && npm test
 curl -sI https://vi2.hs.vc/abcd/waterconsole/
 curl -sI "https://vi2.hs.vc/abcd/waterconsole/p?g=ch.chessclub.airpegasus"
