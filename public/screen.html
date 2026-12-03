@@ -883,13 +883,13 @@ const post = (m) => {
   if (frame && frame.contentWindow) frame.contentWindow.postMessage(m, '*');
 };
 const send = (m) => state.ws && state.ws.readyState === 1 && state.ws.send(JSON.stringify(m));
-const sendPeers = (m) => peers.forEach((p) => {
+const sendToPeer = (p, sid, m) => {
   if (p.ch && p.ch.readyState === 'open') p.ch.send(JSON.stringify(m));
-});
+  else send({ type: 'relay', to: sid, data: m });
+};
+const sendPeers = (m) => peers.forEach((p, sid) => sendToPeer(p, sid, m));
 const broadcast = (m) => { post(m); sendPeers(m); };
-const toDevice = (id, m) => peers.forEach((p) => {
-  if (p.deviceId === id && p.ch && p.ch.readyState === 'open') p.ch.send(JSON.stringify(m));
-});
+const toDevice = (id, m) => peers.forEach((p, sid) => { if (p.deviceId === id) sendToPeer(p, sid, m); });
 
 const categoryNames = { coop: 'Кооператив', pvp: 'Битва', card: 'Карточные', sport: 'Спорт' };
 const controllerLocation = (screen) => (screen || '').replace(/screen\.html$/, 'controller.html');
@@ -1008,6 +1008,7 @@ function connectSignal() {
 function onSignal(m) {
   if (m.type === 'peer') connectPeer(m.id);
   else if (m.type === 'left') removePeer(m.id);
+  else if (m.type === 'relay') { const p = peers.get(m.from); if (p) onDevice(m.data); }
   else if (m.type === 'signal') {
     const p = peers.get(m.from);
     if (!p) return;
@@ -1040,9 +1041,8 @@ async function connectPeer(id) {
   peers.set(id, peer);
   pc.onicecandidate = (e) => e.candidate && send({ type: 'signal', to: id, data: { candidate: e.candidate.toJSON() } });
 
-  const ch = pc.createDataChannel('ac');
-  peer.ch = ch;
-  ch.onopen = () => {
+  const activate = () => {
+    if (peer.deviceId !== null || !peers.has(id)) return;
     const devId = state.nextDeviceId++;
     peer.deviceId = devId;
     devices[devId] = {
@@ -1050,14 +1050,17 @@ async function connectPeer(id) {
       nickname: 'Игрок ' + devId, language: 'ru', auth: false, premium: false,
       client: { app: 'browser', version: 1 },
     };
-    ch.send(JSON.stringify(state.playing ? sessionFor(devId) : { type: 'ac', action: 'lobby', deviceId: devId, code }));
+    sendToPeer(peer, id, state.playing ? sessionFor(devId) : { type: 'ac', action: 'lobby', deviceId: devId, code });
     broadcast({ action: 'update', device_id: devId, device_data: devices[devId] });
     updateCount();
   };
-  ch.onmessage = (e) => {
-    try { onDevice(JSON.parse(e.data)); } catch {}
-  };
-  ch.onclose = () => removePeer(id);
+
+  const ch = pc.createDataChannel('ac');
+  peer.ch = ch;
+  ch.onopen = activate;
+  ch.onmessage = (e) => { try { onDevice(JSON.parse(e.data)); } catch {} };
+  ch.onclose = () => { peer.ch = null; };
+  setTimeout(activate, 4000);
 
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
@@ -1078,7 +1081,7 @@ function removePeer(id) {
 
 function updateCount() {
   let n = 0;
-  peers.forEach((p) => { if (p.ch && p.ch.readyState === 'open') n++; });
+  peers.forEach((p) => { if (p.deviceId !== null) n++; });
   $('controllerCount').textContent = n;
 }
 
@@ -1145,10 +1148,8 @@ function launchGame(game) {
   document.body.classList.add('playing');
   $('player').hidden = false;
   $('frame').src = game.screen;
-  peers.forEach((p) => {
-    if (p.ch && p.ch.readyState === 'open' && p.deviceId !== null) {
-      p.ch.send(JSON.stringify(sessionFor(p.deviceId)));
-    }
+  peers.forEach((p, sid) => {
+    if (p.deviceId !== null) sendToPeer(p, sid, sessionFor(p.deviceId));
   });
   if ($('sheet').open) $('sheet').close();
   snack('Запускаем «' + game.name + '»');

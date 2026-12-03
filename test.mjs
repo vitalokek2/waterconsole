@@ -51,7 +51,18 @@ try {
   await once(phone2, 'open');
   phone2.send(JSON.stringify({ type: 'hello', role: 'controller', code: 'TEST' }));
   const [screenEvent2] = await once(screen, 'message');
-  assert.equal(JSON.parse(screenEvent2.data).type, 'peer');
+  const peer2 = JSON.parse(screenEvent2.data);
+  assert.equal(peer2.type, 'peer');
+
+  const gotRelay = once(phone2, 'message');
+  screen.send(JSON.stringify({ type: 'relay', to: peer2.id, data: { action: 'session', deviceId: 1 } }));
+  const [relayEvent] = await gotRelay;
+  assert.deepEqual(JSON.parse(relayEvent.data), { type: 'relay', from: 'screen', data: { action: 'session', deviceId: 1 } });
+
+  const gotScreenRelay = once(screen, 'message');
+  phone2.send(JSON.stringify({ type: 'relay', data: { action: 'message', from: 1, data: { x: 1 } } }));
+  const [screenRelayEvent] = await gotScreenRelay;
+  assert.deepEqual(JSON.parse(screenRelayEvent.data), { type: 'relay', from: peer2.id, data: { action: 'message', from: 1, data: { x: 1 } } });
 
   const phone3 = new WebSocket(url);
   await once(phone3, 'open');

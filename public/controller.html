@@ -391,6 +391,7 @@ function onSignal(m) {
     scheduleReconnect(800);
     return;
   }
+  if (m.type === 'relay') { onDevice(m.data); return; }
   if (m.type !== 'signal') return;
   const d = m.data;
   if (d.candidate) {
@@ -426,10 +427,11 @@ function attachChannel(ch) {
     $('connState').className = 'conn good';
     $('connText').textContent = 'Подключено к экрану';
     $('gameBanner').hidden = true;
-    state.outbox.splice(0).forEach((m) => ch.send(JSON.stringify(m)));
+    drainOutbox();
   };
   ch.onclose = () => {
     state.ch = null;
+    if (state.ws && state.ws.readyState === 1) return;
     if (state.session) {
       $('gameBanner').hidden = false;
       scheduleReconnect(1500);
@@ -448,9 +450,11 @@ function onDevice(m) {
     state.session.gameName = m.gameName;
     showGame(m);
     if (!enabled) $('gameLoading').hidden = false;
+    drainOutbox();
     return;
   }
   if (m.action === 'lobby') {
+    clearTimeout(state.waitTimer);
     hideGame();
     showWait('Подключено', 'Ждём, пока игра начнётся на большом экране…', 'Подключено к экрану', 'good');
     return;
@@ -474,9 +478,20 @@ function postFrame(m) {
   if (frame && frame.contentWindow) frame.contentWindow.postMessage(m, '*');
 }
 
+function drainOutbox() {
+  const out = state.outbox.splice(0);
+  out.forEach((m) => {
+    if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify(m));
+    else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: m }));
+    else state.outbox.push(m);
+  });
+}
+
 function sendGame(m) {
-  if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify({ type: 'ac', ...m, from: state.session && state.session.deviceId }));
-  else state.outbox.push({ type: 'ac', ...m, from: state.session && state.session.deviceId });
+  const payload = { type: 'ac', ...m, from: state.session && state.session.deviceId };
+  if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify(payload));
+  else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: payload }));
+  else state.outbox.push(payload);
 }
 
 window.addEventListener('message', (e) => {

@@ -120,6 +120,16 @@ export function createServer() {
         return;
       }
 
+      if (m.type === 'relay' && room) {
+        if (role === 'screen') {
+          const target = room.peers.get(m.to);
+          if (target && target.readyState === 1) target.send(JSON.stringify({ type: 'relay', from: 'screen', data: m.data }));
+        } else if (room.screen && room.screen.readyState === 1) {
+          room.screen.send(JSON.stringify({ type: 'relay', from: id, data: m.data }));
+        }
+        return;
+      }
+
       if (m.type === 'bye' && room) {
         room.peers.delete(id);
         room.screen?.send(JSON.stringify({ type: 'left', id }));

@@ -1,6 +1,6 @@
 # WaterConsole
 
-AirConsole-compatible game host. Original games built against `airconsole.js` run in an iframe; the screen and phones talk over WebRTC DataChannel, so game traffic bypasses the server. The server does static files, signaling and the game catalog.
+AirConsole-compatible game host. Original games built against `airconsole.js` run in an iframe; the screen and phones talk over WebRTC DataChannel when P2P is available, with WebSocket relay fallback. The server does static files, signaling, catalog and fallback relay.
 
 ## Deployed instance
 
@@ -14,7 +14,7 @@ npm start          # http://localhost:4872
 npm test           # signaling + static self-check
 ```
 
-Open the URL, pick a game from the catalog, then open the controller link on a phone (or scan/enter the room code on `controller.html`). Game traffic goes over WebRTC; the server only matches peers.
+Open the URL, pick a game from the catalog, then open the controller link on a phone (or scan/enter the room code on `controller.html`). Game traffic goes over WebRTC when possible; if P2P fails, the server relays messages over WebSocket.
 
 ## Game catalog
 
