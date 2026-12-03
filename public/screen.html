@@ -259,6 +259,21 @@
     color: var(--on-surface-variant);
   }
   .joined .dot { width: 7px; height: 7px; border-radius: 50%; background: #7ddba4; }
+  .joined-btn { border: 1px solid transparent; border-radius: 999px; background: transparent; padding: 4px 10px; margin: -4px -10px; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
+  .joined-btn:hover { background: var(--surface-container); border-color: var(--outline-variant); }
+  .players-card { width: min(94vw, 440px); padding: 22px; }
+  .players-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .players-head h2 { margin: 0; font-size: 20px; font-weight: 500; }
+  .players-list { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow: auto; }
+  .player-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--outline-variant); border-radius: 16px; background: var(--surface-container-low); }
+  .slot-select { height: 34px; padding: 0 8px; border: 1px solid var(--outline); border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .slot-select option { background: var(--surface-container); color: var(--on-surface); }
+  .player-meta { flex: 1; min-width: 0; }
+  .player-meta strong { display: block; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player-meta span { font-size: 11px; color: var(--on-surface-variant); }
+  .kick-btn { color: var(--error); width: 34px; height: 34px; }
+  .players-empty { padding: 20px 12px; text-align: center; color: var(--on-surface-variant); font-size: 13px; line-height: 1.5; }
+  .players-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 
   .open-game {
     display: flex;
@@ -825,7 +840,7 @@
           <div class="room-code" id="code">-----</div>
         </div>
         <div class="room-side">
-          <span class="joined"><span class="dot" aria-hidden="true"></span><span id="controllerCount">0</span>&nbsp;<span data-i18n="connected_suffix">connected</span></span>
+          <button class="joined joined-btn" id="playersBtn" type="button" data-i18n-title="players_manage" title="Connected players"><span class="dot" aria-hidden="true"></span><span id="controllerCount">0</span>&nbsp;<span data-i18n="connected_suffix">connected</span></button>
           <button class="btn ghost small" id="copyBtn" type="button">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
@@ -911,6 +926,7 @@
     <div class="player-title"><strong id="playName">Game</strong><span id="playMeta"></span></div>
     <div class="player-room"><span data-i18n="code_prefix">code</span> <b id="playCode"></b></div>
     <div class="player-actions">
+      <button class="icon-btn" id="playPlayersBtn" type="button" aria-label="Connected players" data-i18n-title="players_manage" title="Connected players"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 19c.3-2.3 1.4-3.8 3.2-4.2"/></svg></button>
       <button class="icon-btn" id="qrBtn" type="button" aria-label="Show QR code" data-i18n-title="title_qr" title="Show QR code">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1"/></svg>
       </button>
@@ -989,6 +1005,20 @@
         <button class="btn filled" id="addAndPlayBtn" type="button" data-i18n="add_play_btn">Add & Play</button>
       </div>
     </form>
+  </div>
+</dialog>
+
+<dialog id="playersSheet" aria-label="Connected players">
+  <div class="sheet-card players-card">
+    <div class="players-head">
+      <h2 data-i18n="players_manage">Connected players</h2>
+      <button class="icon-btn" id="playersClose" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="players-list" id="playersList"></div>
+    <div class="players-foot">
+      <button class="btn ghost small" id="kickAllBtn" type="button" data-i18n="players_kick_all" hidden>Disconnect all</button>
+      <button class="btn tonal small" id="playersDoneBtn" type="button" data-i18n="close_btn" style="margin-left:auto;">Close</button>
+    </div>
   </div>
 </dialog>
 
@@ -1072,16 +1102,18 @@ function saveCustomGames(list) {
     localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(list.map(({ _custom, ...rest }) => rest)));
   } catch {}
 }
-const state = { games: [], localGames: [], customGames: loadCustomGames(), catalogError: false, tab: 'airconsole', page: 1, category: 'all', query: '', playing: null, ws: null, nextDeviceId: 1, gameLocation: null, loadTimer: null, direct: null, host: null, hostTimer: null, padWin: null, padTimer: null };
+const state = { games: [], localGames: [], customGames: loadCustomGames(), catalogError: false, tab: 'airconsole', page: 1, category: 'all', query: '', playing: null, ws: null, pingTimer: null, nextDeviceId: 1, gameLocation: null, loadTimer: null, direct: null, host: null, hostTimer: null, padWin: null, padTimer: null };
 let snackTimer;
 
 const post = (m) => {
   if (state.host && !state.host.closed) {
-    state.host.postMessage(m, location.origin);
+    try { state.host.postMessage(m, location.origin); } catch {}
     return;
   }
   const frame = $('frame');
-  if (frame && frame.contentWindow) frame.contentWindow.postMessage(m, '*');
+  if (frame && frame.contentWindow) {
+    try { frame.contentWindow.postMessage(m, '*'); } catch {}
+  }
 };
 const send = (m) => state.ws && state.ws.readyState === 1 && state.ws.send(JSON.stringify(m));
 const sendToPeer = (p, sid, m) => {
@@ -1212,6 +1244,12 @@ $('padPopBtn').onclick = openPadWindow;
 $('padClose').onclick = () => togglePad(false);
 $('qrBtn').onclick = () => $('joinSheet').showModal();
 $('qrTopBtn').onclick = () => $('joinSheet').showModal();
+$('playersBtn').onclick = () => { renderPlayersModal(); $('playersSheet').showModal(); };
+$('playPlayersBtn').onclick = () => { renderPlayersModal(); $('playersSheet').showModal(); };
+$('playersClose').onclick = () => $('playersSheet').close();
+$('playersDoneBtn').onclick = () => $('playersSheet').close();
+$('playersSheet').addEventListener('click', (e) => { if (e.target === $('playersSheet')) $('playersSheet').close(); });
+$('kickAllBtn').onclick = () => { kickAllPeers(); };
 $('popBtn').onclick = openGameWindow;
 $('hostReturnBtn').onclick = closeHostWindow;
 
@@ -1227,6 +1265,12 @@ function setStatus(kind, text) {
 }
 
 function connectSignal() {
+  clearInterval(state.pingTimer);
+  if (state.ws) {
+    state.ws.onclose = null;
+    try { state.ws.close(); } catch {}
+    state.ws = null;
+  }
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(proto + '//' + location.host + base + 'signal');
   state.ws = ws;
@@ -1235,6 +1279,10 @@ function connectSignal() {
     if (state.ws !== ws) return;
     send({ type: 'hello', role: 'screen', code });
     setStatus('online', t('status_online'));
+    clearInterval(state.pingTimer);
+    state.pingTimer = setInterval(() => {
+      if (state.ws === ws && ws.readyState === 1) send({ type: 'ping', t: Date.now() });
+    }, 20000);
   };
   ws.onmessage = (e) => {
     if (state.ws !== ws) return;
@@ -1242,24 +1290,36 @@ function connectSignal() {
   };
   ws.onclose = () => {
     if (state.ws !== ws) return;
+    clearInterval(state.pingTimer);
+    state.pingTimer = null;
+    state.ws = null;
     setStatus('offline', t('status_offline'));
-    setTimeout(connectSignal, 2500);
+    setTimeout(connectSignal, 1200);
   };
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (!state.ws || state.ws.readyState > 1)) connectSignal();
+});
+window.addEventListener('online', () => {
+  if (!state.ws || state.ws.readyState > 1) connectSignal();
+});
+
 function onSignal(m) {
-  if (m.type === 'peer') connectPeer(m.id);
+  if (m.type === 'pong') return;
+  if (m.type === 'peer') connectPeer(m.id, m);
   else if (m.type === 'left') removePeer(m.id);
   else if (m.type === 'relay') { const p = peers.get(m.from); if (p) onDevice(p, m.data); }
   else if (m.type === 'signal') {
     const p = peers.get(m.from);
-    if (!p) return;
+    if (!p || !p.pc) return;
     const d = m.data;
     if (d.candidate) p.pc.addIceCandidate(d.candidate).catch(() => {});
     else if (d.sdp) {
       (async () => {
+        if (!p.pc) return;
         await p.pc.setRemoteDescription({ type: d.type, sdp: d.sdp });
-        if (d.type === 'offer') {
+        if (d.type === 'offer' && p.pc) {
           await p.pc.setLocalDescription(await p.pc.createAnswer());
           send({ type: 'signal', to: m.from, data: { type: 'answer', sdp: p.pc.localDescription.sdp } });
         }
@@ -1277,40 +1337,90 @@ function sessionFor(deviceId) {
   };
 }
 
-async function connectPeer(id) {
-  if (peers.has(id)) return;
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-  const peer = { pc, ch: null, deviceId: null };
-  peers.set(id, peer);
-  pc.onicecandidate = (e) => e.candidate && send({ type: 'signal', to: id, data: { candidate: e.candidate.toJSON() } });
-  pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') removePeer(id);
-  };
+function dropPeerRtc(peer) {
+  if (!peer) return;
+  if (peer.ch) {
+    peer.ch.onclose = null;
+    try { peer.ch.close(); } catch {}
+    peer.ch = null;
+  }
+  if (peer.pc) {
+    peer.pc.onconnectionstatechange = null;
+    peer.pc.onicecandidate = null;
+    try { peer.pc.close(); } catch {}
+    peer.pc = null;
+  }
+}
 
+async function connectPeer(id, meta) {
+  const existing = peers.get(id);
+  const initNick = meta && typeof meta.nickname === 'string' ? meta.nickname.trim().slice(0, 24) : '';
+  if (existing) {
+    if (existing.deviceId !== null && devices[existing.deviceId]) {
+      const devId = existing.deviceId;
+      if (initNick && devices[devId].nickname !== initNick) {
+        devices[devId] = { ...devices[devId], nickname: initNick };
+        broadcast({ action: 'update', device_id: devId, device_data: { ...devices[devId], _is_profile_update: true } });
+      }
+      sendToPeer(existing, id, state.playing ? sessionFor(devId) : { type: 'ac', action: 'lobby', deviceId: devId, code });
+    }
+    if (!existing.ch || existing.ch.readyState !== 'open') {
+      await startPeerOffer(existing, id);
+    }
+    renderPlayersModal();
+    return;
+  }
+
+  const peer = { pc: null, ch: null, deviceId: null, activate: null };
+  peers.set(id, peer);
   const activate = () => {
     if (peer.deviceId !== null || !peers.has(id)) return;
     const devId = state.nextDeviceId++;
     peer.deviceId = devId;
     devices[devId] = {
       location: state.playing ? controllerLocation(state.playing.screen) : '', custom: {}, uid: 'guest-' + devId,
-      nickname: t('player_word') + ' ' + devId, language: getLang(), auth: false, premium: false,
+      nickname: initNick || (t('player_word') + ' ' + devId), language: getLang(), auth: false, premium: false,
       client: { app: 'browser', version: 1 },
     };
     sendToPeer(peer, id, state.playing ? sessionFor(devId) : { type: 'ac', action: 'lobby', deviceId: devId, code });
     broadcast({ action: 'update', device_id: devId, device_data: devices[devId] });
     updateCount();
   };
+  peer.activate = activate;
+  setTimeout(activate, 1800);
+  await startPeerOffer(peer, id);
+}
 
+async function startPeerOffer(peer, id) {
+  dropPeerRtc(peer);
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  peer.pc = pc;
+  pc.onicecandidate = (e) => e.candidate && peer.pc === pc && send({ type: 'signal', to: id, data: { candidate: e.candidate.toJSON() } });
+  pc.onconnectionstatechange = () => {
+    if (peer.pc === pc && (pc.connectionState === 'failed' || pc.connectionState === 'closed')) {
+      dropPeerRtc(peer);
+      renderPlayersModal();
+    }
+  };
   const ch = pc.createDataChannel('ac');
   peer.ch = ch;
-  ch.onopen = activate;
+  ch.onopen = () => {
+    if (peer.activate) peer.activate();
+    renderPlayersModal();
+  };
   ch.onmessage = (e) => { try { onDevice(peer, JSON.parse(e.data)); } catch {} };
-  ch.onclose = () => { peer.ch = null; };
-  setTimeout(activate, 4000);
-
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  send({ type: 'signal', to: id, data: { type: 'offer', sdp: offer.sdp } });
+  ch.onclose = () => {
+    if (peer.ch === ch) {
+      peer.ch = null;
+      renderPlayersModal();
+    }
+  };
+  try {
+    const offer = await pc.createOffer();
+    if (peer.pc !== pc) return;
+    await pc.setLocalDescription(offer);
+    send({ type: 'signal', to: id, data: { type: 'offer', sdp: offer.sdp } });
+  } catch {}
 }
 
 function removePeer(id) {
@@ -1321,14 +1431,124 @@ function removePeer(id) {
     devices[peer.deviceId] = undefined;
     broadcast({ action: 'update', device_id: peer.deviceId, device_data: null });
   }
-  peer.pc.close();
+  dropPeerRtc(peer);
+  if (peers.size === 0) state.nextDeviceId = 1;
   updateCount();
+}
+
+function kickPeer(sid) {
+  const peer = peers.get(sid);
+  if (!peer) return;
+  sendToPeer(peer, sid, { type: 'ac', action: 'kicked' });
+  send({ type: 'kick', to: sid });
+  removePeer(sid);
+}
+
+function kickAllPeers() {
+  [...peers.keys()].forEach((sid) => kickPeer(sid));
+}
+
+function reassignPeer(sid, targetId) {
+  const peer = peers.get(sid);
+  if (!peer || peer.deviceId === null || !Number.isInteger(targetId) || targetId < 1 || targetId === peer.deviceId) return;
+  const oldId = peer.deviceId;
+  let otherSid = null;
+  let otherPeer = null;
+  peers.forEach((p, k) => { if (p.deviceId === targetId) { otherSid = k; otherPeer = p; } });
+
+  const oldDev = devices[oldId];
+  const targetDev = devices[targetId];
+  broadcast({ action: 'update', device_id: oldId, device_data: null });
+  if (otherPeer) broadcast({ action: 'update', device_id: targetId, device_data: null });
+
+  peer.deviceId = targetId;
+  devices[targetId] = oldDev;
+  if (otherPeer) {
+    otherPeer.deviceId = oldId;
+    devices[oldId] = targetDev;
+  } else {
+    devices[oldId] = undefined;
+  }
+  if (targetId >= state.nextDeviceId) state.nextDeviceId = targetId + 1;
+
+  if (Array.isArray(devices[0].players) && devices[0].players.length) {
+    devices[0].players = devices[0].players.map((pid) => {
+      if (pid === oldId) return targetId;
+      if (otherPeer && pid === targetId) return oldId;
+      return pid;
+    });
+    broadcast({ action: 'update', device_id: 0, device_data: { ...devices[0], _is_players_update: true } });
+  }
+
+  broadcast({ action: 'update', device_id: targetId, device_data: devices[targetId] });
+  if (otherPeer) broadcast({ action: 'update', device_id: oldId, device_data: devices[oldId] });
+
+  const notifyMoved = (p, s) => {
+    const payload = state.playing ? sessionFor(p.deviceId) : { type: 'ac', action: 'lobby', deviceId: p.deviceId, code };
+    sendToPeer(p, s, payload);
+  };
+  notifyMoved(peer, sid);
+  if (otherPeer) notifyMoved(otherPeer, otherSid);
+  updateCount();
+}
+
+function renderPlayersModal() {
+  const listEl = $('playersList');
+  if (!listEl) return;
+  const active = [];
+  peers.forEach((p, sid) => { if (p.deviceId !== null) active.push({ sid, peer: p, dev: devices[p.deviceId] }); });
+  active.sort((a, b) => a.peer.deviceId - b.peer.deviceId);
+  $('kickAllBtn').hidden = active.length === 0;
+  if (active.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'players-empty';
+    empty.textContent = t('players_none');
+    listEl.replaceChildren(empty);
+    return;
+  }
+  const maxSlot = Math.max(4, active[active.length - 1].peer.deviceId + 1);
+  listEl.replaceChildren(...active.map(({ sid, peer, dev }) => {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+
+    const sel = document.createElement('select');
+    sel.className = 'slot-select';
+    sel.setAttribute('aria-label', t('players_slot'));
+    for (let s = 1; s <= maxSlot; s++) {
+      const opt = document.createElement('option');
+      opt.value = String(s);
+      opt.textContent = 'P' + s;
+      sel.append(opt);
+    }
+    sel.value = String(peer.deviceId);
+    sel.addEventListener('change', () => reassignPeer(sid, Number(sel.value)));
+
+    const meta = document.createElement('div');
+    meta.className = 'player-meta';
+    const strong = document.createElement('strong');
+    strong.textContent = (dev && dev.nickname) || (t('player_word') + ' ' + peer.deviceId);
+    const sub = document.createElement('span');
+    sub.textContent = (peer.ch && peer.ch.readyState === 'open') ? t('settings_conn_p2p') : t('settings_conn_ws');
+    meta.append(strong, sub);
+
+    const kick = document.createElement('button');
+    kick.type = 'button';
+    kick.className = 'icon-btn kick-btn';
+    kick.title = t('players_kick');
+    kick.setAttribute('aria-label', t('players_kick'));
+    kick.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+    kick.onclick = () => kickPeer(sid);
+
+    row.append(sel, meta, kick);
+    return row;
+  }));
 }
 
 function updateCount() {
   let n = 0;
   peers.forEach((p) => { if (p.deviceId !== null) n++; });
   $('controllerCount').textContent = n;
+  renderPlayersModal();
 }
 
 function onDevice(peer, m) {
@@ -1358,6 +1578,7 @@ function onDevice(peer, m) {
     if (devices[fromId].nickname === nick) return;
     devices[fromId] = { ...devices[fromId], nickname: nick };
     broadcast({ action: 'update', device_id: fromId, device_data: { ...devices[fromId], _is_profile_update: true } });
+    renderPlayersModal();
   } else if (m.action === 'motion') post({ action: 'device_motion', data: m.data });
 }
 
@@ -1393,7 +1614,7 @@ function onSet(d) {
     devices[0].players = v;
     broadcast({ action: 'update', device_id: 0, device_data: { ...devices[0], _is_players_update: true } });
   } else if (k === 'vibrate') sendPeers({ type: 'ac', action: 'vibrate', time: v });
-  else if (k === 'home') sendPeers({ type: 'ac', action: 'navigate', url: v });
+  else if (k === 'home' && typeof v === 'string' && v) sendPeers({ type: 'ac', action: 'navigate', url: v });
   else if (k === 'persistentrequest') post({ action: 'persistentrequest', data: {} });
   else if (k === 'persistentstore') post({ action: 'persistentstore', uid: v && v.uid });
   else if (k === 'highscores') post({ action: 'highscores', highscores: [] });
@@ -1430,7 +1651,7 @@ function launchGame(game) {
   document.body.classList.add('playing');
   $('player').hidden = false;
   $('frame').hidden = false;
-  $('frame').src = game.screen;
+  $('frame').src = screenUrl;
   peers.forEach((p, sid) => {
     if (p.deviceId !== null) sendToPeer(p, sid, sessionFor(p.deviceId));
   });
@@ -1466,7 +1687,7 @@ function closeHostWindow() {
   const frame = $('frame');
   if (frame) {
     frame.hidden = false;
-    if (state.playing && frame.getAttribute('src') !== state.playing.screen) {
+    if (state.playing && frame.src !== state.playing.screen) {
       $('gameLoading').hidden = false;
       clearTimeout(state.loadTimer);
       state.loadTimer = setTimeout(() => { $('gameLoading').hidden = true; }, 30000);

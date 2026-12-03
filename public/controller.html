@@ -484,7 +484,24 @@ function saveNick(val) {
   } catch {}
   return clean;
 }
-const state = { code: '', nickname: loadNick(), ws: null, pc: null, ch: null, session: null, deviceId: null, consoleMode: false, retry: 0, outbox: [], loadingTimer: null, reconnectTimer: null, waitTimer: null };
+function getClientId() {
+  try {
+    let cid = sessionStorage.getItem('waterconsole.clientId') || '';
+    if (!/^[a-z0-9_-]{6,32}$/i.test(cid)) {
+      cid = 'c' + Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => n.toString(36).padStart(2, '0')).join('').slice(0, 11);
+      sessionStorage.setItem('waterconsole.clientId', cid);
+    }
+    return cid;
+  } catch {
+    return 'c' + Math.random().toString(36).slice(2, 12);
+  }
+}
+const state = {
+  code: '', clientId: getClientId(), nickname: loadNick(),
+  ws: null, pc: null, ch: null, session: null, deviceId: null,
+  consoleMode: false, frameReady: false, outbox: [],
+  loadingTimer: null, reconnectTimer: null, waitTimer: null, pingTimer: null, bannerTimer: null,
+};
 
 function normalizeCode(value) {
   return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -496,7 +513,8 @@ function secure(url) {
 }
 
 function toControllerUrl(url) {
-  const value = secure(String(url || '').trim());
+  if (typeof url !== 'string') return '';
+  const value = secure(url.trim());
   if (!value) return '';
   try {
     const u = new URL(value, location.href);
@@ -518,8 +536,10 @@ function setButtonForm(show) {
 }
 
 function showJoin(error) {
-  closeSocket();
+  closeSocket(false);
   state.session = null;
+  state.consoleMode = false;
+  state.deviceId = null;
   $('joinError').hidden = !error;
   if (error) $('joinError').textContent = error;
   setButtonForm(true);
@@ -541,6 +561,7 @@ function showRemote(info) {
   $('waitView').hidden = true;
   $('gameView').hidden = true;
   $('remoteView').hidden = false;
+  $('gameBanner').hidden = true;
   $('remoteCode').textContent = state.code;
   $('remotePlayer').textContent = state.nickname || (state.deviceId ? t('remote_player') + ' ' + state.deviceId : t('remote_pad'));
   if (info && info.tabLabel) $('remoteTabLabel').textContent = t('remote_tab_prefix') + info.tabLabel;
@@ -577,6 +598,7 @@ function showGame(session) {
   $('gameView').hidden = false;
   $('gameBanner').hidden = true;
   if ($('frame').dataset.src !== src) {
+    state.frameReady = false;
     $('frame').dataset.src = src;
     $('frame').src = src;
     $('gameLoading').hidden = false;
@@ -589,6 +611,7 @@ function showGame(session) {
 function hideGame() {
   document.body.classList.remove('in-game');
   state.session = null;
+  state.frameReady = false;
   $('gameView').hidden = true;
   $('frame').src = 'about:blank';
   delete $('frame').dataset.src;
@@ -596,43 +619,97 @@ function hideGame() {
   clearTimeout(state.loadingTimer);
 }
 
-function closeSocket() {
-  clearTimeout(state.reconnectTimer);
-  clearTimeout(state.waitTimer);
-  if (state.ch) { try { state.ch.close(); } catch {} }
-  if (state.pc) { try { state.pc.close(); } catch {} }
-  if (state.ws) {
-    state.ws.onclose = null;
-    try { state.ws.close(); } catch {}
+function closeRtc() {
+  if (state.ch) {
+    state.ch.onclose = null;
+    try { state.ch.close(); } catch {}
+  }
+  if (state.pc) {
+    state.pc.onconnectionstatechange = null;
+    try { state.pc.close(); } catch {}
   }
   state.ch = null;
   state.pc = null;
+}
+
+function closeWs(sendBye) {
+  clearInterval(state.pingTimer);
+  clearTimeout(state.bannerTimer);
+  clearTimeout(state.reconnectTimer);
+  clearTimeout(state.waitTimer);
+  state.pingTimer = null;
+  state.bannerTimer = null;
+  if (state.ws) {
+    state.ws.onclose = null;
+    if (sendBye && state.ws.readyState === 1) {
+      try { state.ws.send(JSON.stringify({ type: 'bye' })); } catch {}
+    }
+    try { state.ws.close(); } catch {}
+  }
   state.ws = null;
 }
 
-function connect() {
-  closeSocket();
-  state.session = null;
-  state.outbox = [];
+function closeSocket(sendBye) {
+  closeWs(sendBye);
+  closeRtc();
+}
+
+function isLinkAlive() {
+  return (state.ch && state.ch.readyState === 'open') || (state.ws && state.ws.readyState === 1);
+}
+
+function syncBanner() {
+  clearTimeout(state.bannerTimer);
+  if (isLinkAlive()) {
+    $('gameBanner').hidden = true;
+    return;
+  }
+  if (state.session) {
+    state.bannerTimer = setTimeout(() => {
+      if (state.session && !isLinkAlive()) $('gameBanner').hidden = false;
+    }, 1500);
+  }
+}
+
+function connect(preserveSession = false) {
+  if (preserveSession) closeWs(false);
+  else {
+    closeSocket(false);
+    state.session = null;
+    state.outbox = [];
+  }
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(proto + '//' + location.host + base + 'signal');
   state.ws = ws;
-  showWait(t('ctrl_connecting'), t('ctrl_wait_sub'), t('ctrl_searching'), '');
-  clearTimeout(state.waitTimer);
-  state.waitTimer = setTimeout(() => {
-    if (!state.ch && !state.session) {
-      $('waitSpinner').hidden = true;
-      $('waitTitle').textContent = t('ctrl_not_found');
-      $('waitText').textContent = t('ctrl_check_code');
-      $('connState').className = 'conn bad';
-      $('connText').textContent = t('ctrl_no_answer');
-    }
-  }, 7000);
+  if (!preserveSession) {
+    showWait(t('ctrl_connecting'), t('ctrl_wait_sub'), t('ctrl_searching'), '');
+    clearTimeout(state.waitTimer);
+    state.waitTimer = setTimeout(() => {
+      if (!state.ch && !state.session && !state.consoleMode) {
+        $('waitSpinner').hidden = true;
+        $('waitTitle').textContent = t('ctrl_not_found');
+        $('waitText').textContent = t('ctrl_check_code');
+        $('connState').className = 'conn bad';
+        $('connText').textContent = t('ctrl_no_answer');
+      }
+    }, 7000);
+  }
 
   ws.onopen = () => {
     if (state.ws !== ws) return;
-    ws.send(JSON.stringify({ type: 'hello', role: 'controller', code: state.code }));
+    ws.send(JSON.stringify({
+      type: 'hello', role: 'controller', code: state.code,
+      clientId: state.clientId, nickname: state.nickname || undefined,
+    }));
     $('connText').textContent = t('ctrl_waiting_screen');
+    clearInterval(state.pingTimer);
+    state.pingTimer = setInterval(() => {
+      if (state.ws === ws && ws.readyState === 1) {
+        try { ws.send(JSON.stringify({ type: 'ping', t: Date.now() })); } catch {}
+      }
+    }, 20000);
+    syncBanner();
+    drainOutbox();
   };
   ws.onmessage = (e) => {
     if (state.ws !== ws) return;
@@ -642,30 +719,44 @@ function connect() {
   };
   ws.onclose = () => {
     if (state.ws !== ws) return;
-    if (state.session) {
-      $('gameBanner').hidden = false;
-      scheduleReconnect(1500);
+    clearInterval(state.pingTimer);
+    state.pingTimer = null;
+    state.ws = null;
+    const active = Boolean(state.session || state.consoleMode);
+    if (active) {
+      syncBanner();
+      scheduleReconnect(1200, true);
     } else {
       $('connState').className = 'conn bad';
       $('connText').textContent = t('ctrl_no_conn');
       $('waitTitle').textContent = t('ctrl_unresponsive');
       $('waitText').textContent = t('ctrl_reconnecting_wait');
-      scheduleReconnect(2500);
+      scheduleReconnect(2000, false);
     }
   };
 }
 
-function scheduleReconnect(delay) {
+function scheduleReconnect(delay, preserveSession = false) {
   clearTimeout(state.reconnectTimer);
   state.reconnectTimer = setTimeout(() => {
-    if (state.code) connect();
+    if (!state.code || !$('joinView').hidden) return;
+    if (!state.ws || state.ws.readyState > 1) connect(preserveSession);
   }, delay);
 }
 
 function onSignal(m) {
+  if (m.type === 'pong') return;
+  if (m.type === 'kicked') {
+    hideGame();
+    showJoin(t('ctrl_kicked'));
+    return;
+  }
   if (m.type === 'screen-left') {
-    if (state.session) $('gameBanner').hidden = false;
-    scheduleReconnect(800);
+    state.session = null;
+    state.consoleMode = false;
+    closeRtc();
+    if (!$('gameView').hidden) $('gameBanner').hidden = false;
+    scheduleReconnect(1000, false);
     return;
   }
   if (m.type === 'relay') { onDevice(m.data); return; }
@@ -676,10 +767,21 @@ function onSignal(m) {
     return;
   }
   if (!d.sdp) return;
+  if (d.type === 'offer') {
+    if (state.pc && (state.pc.signalingState !== 'stable' || state.pc.connectionState === 'failed' || state.pc.connectionState === 'closed')) {
+      closeRtc();
+    }
+  }
   if (!state.pc) {
     state.pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
     state.pc.onicecandidate = (e) => e.candidate && sendSignal({ candidate: e.candidate.toJSON() });
     state.pc.ondatachannel = (e) => attachChannel(e.channel);
+    state.pc.onconnectionstatechange = () => {
+      if (state.pc && (state.pc.connectionState === 'failed' || state.pc.connectionState === 'closed')) {
+        closeRtc();
+        syncBanner();
+      }
+    };
   }
   state.pc.setRemoteDescription({ type: d.type, sdp: d.sdp })
     .then(() => state.pc.createAnswer())
@@ -704,35 +806,61 @@ function attachChannel(ch) {
     $('connState').className = 'conn good';
     $('connText').textContent = t('ctrl_connected_screen');
     $('gameBanner').hidden = true;
+    clearTimeout(state.bannerTimer);
     syncNickname();
     drainOutbox();
   };
   ch.onclose = () => {
-    state.ch = null;
+    if (state.ch === ch) state.ch = null;
+    syncBanner();
     if (state.ws && state.ws.readyState === 1) return;
-    if (state.session) {
-      $('gameBanner').hidden = false;
-      scheduleReconnect(1500);
-    } else {
+    if (state.session || state.consoleMode) scheduleReconnect(1200, true);
+    else {
       $('connState').className = 'conn bad';
       $('connText').textContent = t('ctrl_lost');
     }
   };
 }
 
+function stripUpdateFlags(dev) {
+  if (!dev || typeof dev !== 'object') return dev;
+  const { _is_custom_update, _is_players_update, _is_profile_update, _is_premium_update, ...clean } = dev;
+  return clean;
+}
+
 function onDevice(m) {
+  if (m.action === 'kicked') {
+    hideGame();
+    showJoin(t('ctrl_kicked'));
+    return;
+  }
   if (m.action === 'session') {
     clearTimeout(state.waitTimer);
+    clearTimeout(state.bannerTimer);
+    $('gameBanner').hidden = true;
+    const nextSrc = toControllerUrl(m.gameLocation);
+    const idChanged = state.session && state.session.deviceId !== m.deviceId;
+    const sameActiveFrame = !idChanged && state.session && state.frameReady && nextSrc && $('frame').dataset.src === nextSrc;
+    if (idChanged) {
+      delete $('frame').dataset.src;
+      state.frameReady = false;
+    }
     state.deviceId = m.deviceId || state.deviceId;
     state.session = m;
     state.session.gameName = m.gameName;
     syncNickname();
     showGame(m);
+    if (sameActiveFrame && Array.isArray(m.devices)) {
+      m.devices.forEach((dev, id) => {
+        if (dev) postFrame({ action: 'update', device_id: id, device_data: dev });
+      });
+    }
     drainOutbox();
     return;
   }
   if (m.action === 'lobby') {
     clearTimeout(state.waitTimer);
+    clearTimeout(state.bannerTimer);
     if (m.deviceId) state.deviceId = m.deviceId;
     syncNickname();
     hideGame();
@@ -749,12 +877,19 @@ function onDevice(m) {
     return;
   }
   if (!state.session) return;
-  if (m.action === 'update') postFrame({ action: 'update', device_id: m.device_id, device_data: m.device_data });
-  else if (m.action === 'message') postFrame({ action: 'message', from: m.from, data: m.data });
-  else if (m.action === 'vibrate' && navigator.vibrate) navigator.vibrate(m.time);
-  else if (m.action === 'navigate') {
+  if (m.action === 'update') {
+    if (Array.isArray(state.session.devices)) {
+      state.session.devices[m.device_id] = m.device_data ? stripUpdateFlags(m.device_data) : undefined;
+    }
+    postFrame({ action: 'update', device_id: m.device_id, device_data: m.device_data });
+  } else if (m.action === 'message') {
+    postFrame({ action: 'message', from: m.from, data: m.data });
+  } else if (m.action === 'vibrate' && navigator.vibrate) {
+    navigator.vibrate(m.time);
+  } else if (m.action === 'navigate') {
     const src = toControllerUrl(m.url);
     if (src && $('frame').dataset.src !== src) {
+      state.frameReady = false;
       $('frame').dataset.src = src;
       $('frame').src = src;
       $('gameLoading').hidden = false;
@@ -766,7 +901,9 @@ function onDevice(m) {
 
 function postFrame(m) {
   const frame = $('frame');
-  if (frame && frame.contentWindow) frame.contentWindow.postMessage(m, '*');
+  if (frame && frame.contentWindow) {
+    try { frame.contentWindow.postMessage(m, '*'); } catch {}
+  }
 }
 
 function drainOutbox() {
@@ -774,7 +911,7 @@ function drainOutbox() {
   out.forEach((m) => {
     if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify(m));
     else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: m }));
-    else state.outbox.push(m);
+    else if (state.outbox.length < 64) state.outbox.push(m);
   });
 }
 
@@ -790,7 +927,7 @@ function sendGame(m) {
   const payload = { type: 'ac', ...m, from: state.session && state.session.deviceId };
   if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify(payload));
   else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: payload }));
-  else state.outbox.push(payload);
+  else if (state.outbox.length < 64) state.outbox.push(payload);
 }
 
 window.addEventListener('message', (e) => {
@@ -801,8 +938,9 @@ window.addEventListener('message', (e) => {
     if (!state.session) return;
     clearTimeout(state.loadingTimer);
     $('gameLoading').hidden = true;
+    state.frameReady = true;
     const device = Array.isArray(state.session.devices) ? state.session.devices[state.session.deviceId] : null;
-    if (device) device.location = d.location;
+    if (device && d.location) device.location = d.location;
     postFrame({
       action: 'ready',
       device_id: state.session.deviceId,
@@ -814,6 +952,15 @@ window.addEventListener('message', (e) => {
   }
   if (d.action === 'message' || d.action === 'set') sendGame(d);
 });
+
+const ensureControllerConn = () => {
+  if (!state.code || !$('joinView').hidden) return;
+  if (!state.ws || state.ws.readyState > 1) connect(Boolean(state.session || state.consoleMode));
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') ensureControllerConn();
+});
+window.addEventListener('online', ensureControllerConn);
 
 $('joinForm').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -828,7 +975,7 @@ $('joinForm').addEventListener('submit', (e) => {
   url.searchParams.set('code', value);
   history.replaceState(null, '', url);
   $('joinError').hidden = true;
-  connect();
+  connect(false);
 });
 
 function sendConsoleNav(key) {
@@ -844,6 +991,7 @@ document.querySelectorAll('#remoteView [data-nav]').forEach((btn) => {
 $('remoteRoomBtn').onclick = () => $('changeRoom').click();
 
 $('changeRoom').onclick = () => {
+  closeSocket(true);
   const url = new URL(location.href);
   url.searchParams.delete('code');
   history.replaceState(null, '', url);

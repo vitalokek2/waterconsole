@@ -72,6 +72,37 @@ try {
   const [screenRelayEvent] = await gotScreenRelay;
   assert.deepEqual(JSON.parse(screenRelayEvent.data), { type: 'relay', from: peer2.id, data: { action: 'message', from: 1, data: { x: 1 } } });
 
+  phone2.send(JSON.stringify({ type: 'ping', t: 123 }));
+  const [pongEvent] = await once(phone2, 'message');
+  assert.deepEqual(JSON.parse(pongEvent.data), { type: 'pong', t: 123 });
+
+  const gotKicked = once(phone, 'message');
+  const gotKickClose = once(phone, 'close');
+  screen.send(JSON.stringify({ type: 'kick', to: peer.id }));
+  const [kickEvent] = await gotKicked;
+  assert.deepEqual(JSON.parse(kickEvent.data), { type: 'kicked' });
+  const [kickCloseEvent] = await gotKickClose;
+  assert.equal(kickCloseEvent.code, 4001);
+
+  const stableA = new WebSocket(url);
+  await once(stableA, 'open');
+  stableA.send(JSON.stringify({ type: 'hello', role: 'controller', code: 'TEST', clientId: 'stabletab1', nickname: 'Alice' }));
+  const [stablePeer1] = await once(screen, 'message');
+  assert.deepEqual(JSON.parse(stablePeer1.data), { type: 'peer', id: 'stabletab1', nickname: 'Alice' });
+  stableA.close();
+  await once(stableA, 'close');
+  const stableB = new WebSocket(url);
+  await once(stableB, 'open');
+  stableB.send(JSON.stringify({ type: 'hello', role: 'controller', code: 'TEST', clientId: 'stabletab1' }));
+  const [stablePeer2] = await once(screen, 'message');
+  assert.deepEqual(JSON.parse(stablePeer2.data), { type: 'peer', id: 'stabletab1', reconnect: true, nickname: 'Alice' });
+  const gotLeft = once(screen, 'message');
+  stableB.send(JSON.stringify({ type: 'bye' }));
+  const [leftEvent] = await gotLeft;
+  assert.deepEqual(JSON.parse(leftEvent.data), { type: 'left', id: 'stabletab1' });
+  stableB.close();
+  await once(stableB, 'close');
+
   const phone3 = new WebSocket(url);
   await once(phone3, 'open');
   phone3.send(JSON.stringify({ type: 'hello', role: 'controller', code: 'LATE' }));
@@ -169,10 +200,10 @@ try {
   assert.equal(games[1].cover, 'https://img.example/b.jpg');
   assert.equal(games[1].max, 4);
 
-  phone2.close();
-  phone.close();
-  screen.close();
-  await Promise.all([once(phone2, 'close'), once(phone, 'close'), once(screen, 'close')]);
+  const closers = [phone2, phone, screen].filter((sock) => sock.readyState < 2);
+  const closeWaits = closers.map((sock) => once(sock, 'close'));
+  closers.forEach((sock) => sock.close());
+  await Promise.all(closeWaits);
   console.log('ok: signaling, static pages, catalog normalization');
 } finally {
   child.kill();

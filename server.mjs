@@ -231,6 +231,8 @@ export function createServer() {
     }
   });
 
+  const SCREEN_GRACE_MS = Number(process.env.SCREEN_GRACE_MS ?? 8000);
+  const PEER_GRACE_MS = Number(process.env.PEER_GRACE_MS ?? 6000);
   const wss = new WebSocketServer({ server, path: '/signal' });
   const rooms = new Map();
 
@@ -240,19 +242,85 @@ export function createServer() {
     }
   };
 
+  const cleanupPeerNow = (targetRoom, peerId) => {
+    const p = targetRoom.peers.get(peerId);
+    if (p && p.timer) clearTimeout(p.timer);
+    targetRoom.peers.delete(peerId);
+    sendJson(targetRoom.screen, { type: 'left', id: peerId });
+    if (!targetRoom.screen && !targetRoom.screenTimer && targetRoom.peers.size === 0) {
+      rooms.delete(targetRoom.code);
+    }
+  };
+
+  const heartbeat = setInterval(() => {
+    wss.clients.forEach((client) => {
+      if (client.isAlive === false) {
+        try { client.terminate(); } catch {}
+        return;
+      }
+      client.isAlive = false;
+      try { client.ping(); } catch {}
+    });
+  }, 25000);
+  if (heartbeat.unref) heartbeat.unref();
+  wss.on('close', () => clearInterval(heartbeat));
+
   wss.on('connection', (ws) => {
     let room, id, role;
+    ws.isAlive = true;
+    ws.on('pong', () => { ws.isAlive = true; });
     const send = (m) => sendJson(ws, m);
 
-    const detach = () => {
+    const detach = (immediate = false) => {
       if (!room) return;
-      if (room.screen === ws) {
-        room.peers.forEach((peer) => sendJson(peer, { type: 'screen-left' }));
-        rooms.delete(room.code);
+      if (ws.replaced) {
+        room = null; id = null; role = null;
+        return;
+      }
+      if (role === 'screen') {
+        if (room.screen === ws) {
+          room.screen = null;
+          const targetRoom = room;
+          if (immediate || SCREEN_GRACE_MS <= 0) {
+            if (targetRoom.screenTimer) clearTimeout(targetRoom.screenTimer);
+            targetRoom.screenTimer = null;
+            targetRoom.peers.forEach((p) => {
+              if (p.timer) clearTimeout(p.timer);
+              sendJson(p.ws, { type: 'screen-left' });
+            });
+            rooms.delete(targetRoom.code);
+          } else {
+            if (targetRoom.screenTimer) clearTimeout(targetRoom.screenTimer);
+            targetRoom.screenTimer = setTimeout(() => {
+              targetRoom.screenTimer = null;
+              if (targetRoom.screen) return;
+              targetRoom.peers.forEach((p) => {
+                if (p.timer) clearTimeout(p.timer);
+                sendJson(p.ws, { type: 'screen-left' });
+              });
+              rooms.delete(targetRoom.code);
+            }, SCREEN_GRACE_MS);
+            if (targetRoom.screenTimer.unref) targetRoom.screenTimer.unref();
+          }
+        }
       } else if (id) {
-        room.peers.delete(id);
-        sendJson(room.screen, { type: 'left', id });
-        if (!room.screen && room.peers.size === 0) rooms.delete(room.code);
+        const targetRoom = room;
+        const targetId = id;
+        const p = targetRoom.peers.get(targetId);
+        if (p && p.ws === ws) {
+          p.ws = null;
+          if (immediate || PEER_GRACE_MS <= 0) {
+            cleanupPeerNow(targetRoom, targetId);
+          } else {
+            if (p.timer) clearTimeout(p.timer);
+            p.timer = setTimeout(() => {
+              const cur = targetRoom.peers.get(targetId);
+              if (!cur || cur.ws) return;
+              cleanupPeerNow(targetRoom, targetId);
+            }, PEER_GRACE_MS);
+            if (p.timer.unref) p.timer.unref();
+          }
+        }
       }
       room = null;
       id = null;
@@ -260,54 +328,109 @@ export function createServer() {
     };
 
     ws.on('message', (raw) => {
+      ws.isAlive = true;
       let m;
       try { m = JSON.parse(raw); } catch { return; }
       if (!m || typeof m !== 'object') return;
 
+      if (m.type === 'ping') {
+        send({ type: 'pong', t: m.t });
+        return;
+      }
+
       if (m.type === 'hello') {
         const code = typeof m.code === 'string' ? m.code.trim().slice(0, 32) : '';
         if (!code || (m.role !== 'screen' && m.role !== 'controller')) return;
-        if (room) detach();
+        if (room) detach(true);
         role = m.role;
-        room = rooms.get(code) || { code, screen: null, peers: new Map() };
+        room = rooms.get(code) || { code, screen: null, screenTimer: null, peers: new Map() };
         rooms.set(code, room);
         if (role === 'screen') {
+          if (room.screenTimer) {
+            clearTimeout(room.screenTimer);
+            room.screenTimer = null;
+          }
           if (room.screen && room.screen !== ws && room.screen.readyState === 1) {
+            room.screen.replaced = true;
             try { room.screen.close(4000, 'replaced'); } catch {}
           }
           room.screen = ws;
-          room.peers.forEach((_, peerId) => send({ type: 'peer', id: peerId }));
+          room.peers.forEach((p, peerId) => {
+            if (!p.ws && !p.timer) return;
+            send({ type: 'peer', id: peerId, ...(p.nickname ? { nickname: p.nickname } : {}) });
+          });
         } else {
-          id = Math.random().toString(36).slice(2, 9);
-          room.peers.set(id, ws);
-          sendJson(room.screen, { type: 'peer', id });
+          const rawCid = typeof m.clientId === 'string' ? m.clientId.trim() : '';
+          const cid = /^[a-z0-9_-]{4,32}$/i.test(rawCid) ? rawCid : '';
+          const nick = typeof m.nickname === 'string' ? m.nickname.trim().slice(0, 24) : '';
+          id = cid || Math.random().toString(36).slice(2, 9);
+          const existing = room.peers.get(id);
+          if (existing) {
+            if (existing.timer) {
+              clearTimeout(existing.timer);
+              existing.timer = null;
+            }
+            if (existing.ws && existing.ws !== ws && existing.ws.readyState === 1) {
+              existing.ws.replaced = true;
+              try { existing.ws.close(4002, 'reconnected'); } catch {}
+            }
+            existing.ws = ws;
+            if (nick) existing.nickname = nick;
+            sendJson(room.screen, {
+              type: 'peer', id, reconnect: true,
+              ...(existing.nickname ? { nickname: existing.nickname } : {}),
+            });
+          } else {
+            room.peers.set(id, { ws, timer: null, nickname: nick });
+            sendJson(room.screen, {
+              type: 'peer', id,
+              ...(nick ? { nickname: nick } : {}),
+            });
+          }
         }
         return;
       }
 
       if (m.type === 'signal' && room) {
-        const target = role === 'screen' ? room.peers.get(m.to) : room.screen;
+        const target = role === 'screen' ? room.peers.get(m.to)?.ws : room.screen;
         sendJson(target, { type: 'signal', from: id, data: m.data });
         return;
       }
 
       if (m.type === 'relay' && room) {
         if (role === 'screen') {
-          sendJson(room.peers.get(m.to), { type: 'relay', from: 'screen', data: m.data });
+          sendJson(room.peers.get(m.to)?.ws, { type: 'relay', from: 'screen', data: m.data });
         } else {
           sendJson(room.screen, { type: 'relay', from: id, data: m.data });
         }
         return;
       }
 
+      if (m.type === 'kick' && room && role === 'screen') {
+        const p = room.peers.get(m.to);
+        if (p) {
+          if (p.timer) clearTimeout(p.timer);
+          room.peers.delete(m.to);
+          if (p.ws) {
+            p.ws.replaced = true;
+            sendJson(p.ws, { type: 'kicked' });
+            try { p.ws.close(4001, 'kicked'); } catch {}
+          }
+        }
+        return;
+      }
+
       if (m.type === 'bye' && room && role !== 'screen') {
-        room.peers.delete(id);
-        sendJson(room.screen, { type: 'left', id });
+        const targetRoom = room;
+        const targetId = id;
+        room = null;
         id = null;
+        role = null;
+        cleanupPeerNow(targetRoom, targetId);
       }
     });
 
-    ws.on('close', detach);
+    ws.on('close', () => detach(false));
   });
 
   return { server, wss };
