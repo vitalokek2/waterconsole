@@ -260,6 +260,28 @@
   }
   .joined .dot { width: 7px; height: 7px; border-radius: 50%; background: #7ddba4; }
 
+  .open-game {
+    display: flex;
+    gap: 8px;
+    width: min(100%, 540px);
+    margin-top: 14px;
+  }
+  .open-game input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    outline: 0;
+    background: var(--surface-container-low);
+    color: var(--on-surface);
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .open-game input:focus { border-color: var(--primary); }
+  .open-game .btn { border-radius: 999px; }
+
   .hero-art {
     position: relative;
     display: flex;
@@ -729,6 +751,10 @@
           </button>
         </div>
       </div>
+      <form class="open-game" id="openGame" autocomplete="off">
+        <input id="gameLink" type="text" placeholder="Ссылка на игру или ID (например, …airconsole.com/play/…)" aria-label="Открыть игру по ссылке">
+        <button class="btn tonal" type="submit">Открыть</button>
+      </form>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="orb one"></div><div class="orb two"></div>
@@ -794,6 +820,9 @@
       <button class="icon-btn" id="playerPadBtn" type="button" aria-label="Геймпад" title="Геймпад на этом устройстве">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
       </button>
+      <button class="icon-btn" id="popBtn" type="button" aria-label="Открыть игру в отдельном окне" title="Открыть игру в отдельном окне">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+      </button>
       <button class="icon-btn" id="barBtn" type="button" aria-label="Скрыть панель" title="Скрыть панель">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>
       </button>
@@ -808,6 +837,7 @@
     </button>
     <iframe id="frame" title="Игра AirConsole" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
     <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span>Загрузка игры…</span></div>
+    <div class="game-loading" id="hostActive" hidden><strong>Игра в отдельном окне</strong><span>Закройте всплывающее окно или верните игру сюда</span><button class="btn tonal small" id="hostReturnBtn" type="button" style="margin-top:10px">Вернуть сюда</button></div>
   </div>
 </section>
 
@@ -830,6 +860,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
           Играть
         </button>
+        <button class="btn ghost" id="shareBtn" type="button">Ссылка на игру</button>
         <a class="btn ghost" id="landingLink" target="_blank" rel="noopener">На AirConsole</a>
       </div>
     </div>
@@ -864,6 +895,9 @@
   <div class="local-pad-head">
     <strong>Геймпад</strong>
     <span>этот ПК</span>
+    <button class="icon-btn small-icon" id="padPopBtn" type="button" aria-label="Открыть контроллер в окне" title="Открыть контроллер в окне">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+    </button>
     <button class="icon-btn small-icon" id="padClose" type="button" aria-label="Закрыть геймпад">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
     </button>
@@ -879,7 +913,10 @@ const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/[^/]*$/, '');
 const code = (location.hash.slice(1).match(/^[a-z0-9]{4,8}$/i) || [Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('')])[0].toUpperCase();
 if (!location.hash) history.replaceState(null, '', '#' + code);
+const params = new URLSearchParams(location.search);
+const gameParam = String(params.get('g') || params.get('game') || '').trim();
 const controllerUrl = location.origin + base + 'controller.html?code=' + encodeURIComponent(code);
+const gamePage = (id) => location.origin + base + 'p?g=' + encodeURIComponent(id);
 function renderQr() {
   if (typeof qrcode !== 'function') return;
   const qr = qrcode(0, 'M');
@@ -894,10 +931,14 @@ const devices = [{
   auth: false, premium: false, language: 'ru', client: { app: 'browser', version: 1 },
 }];
 const peers = new Map(); // signaling id -> { pc, ch, deviceId }
-const state = { games: [], category: 'all', query: '', playing: null, ws: null, nextDeviceId: 1, gameLocation: null, loadTimer: null };
+const state = { games: [], category: 'all', query: '', playing: null, ws: null, nextDeviceId: 1, gameLocation: null, loadTimer: null, direct: null, host: null, hostTimer: null, padWin: null, padTimer: null };
 let snackTimer;
 
 const post = (m) => {
+  if (state.host && !state.host.closed) {
+    state.host.postMessage(m, location.origin);
+    return;
+  }
   const frame = $('frame');
   if (frame && frame.contentWindow) frame.contentWindow.postMessage(m, '*');
 };
@@ -983,16 +1024,43 @@ $('fsBtn').onclick = () => {
 document.addEventListener('fullscreenchange', syncFsIcon);
 const padUrl = base + 'controller.html?code=' + encodeURIComponent(code);
 const togglePad = (show) => {
+  if (state.padWin && !state.padWin.closed) {
+    $('localPad').hidden = true;
+    if (show !== false) {
+      state.padWin.focus();
+      snack('Контроллер открыт в отдельном окне');
+    }
+    return;
+  }
   const el = $('localPad');
   const next = typeof show === 'boolean' ? show : el.hidden;
   if (next && !$('padFrame').getAttribute('src')) $('padFrame').src = padUrl;
   el.hidden = !next;
 };
+const openPadWindow = () => {
+  const w = window.open(base + 'controller.html?code=' + encodeURIComponent(code), 'waterconsole-pad', 'popup,width=420,height=760');
+  if (!w) { snack('Разрешите всплывающие окна'); return; }
+  state.padWin = w;
+  $('localPad').hidden = true;
+  $('padFrame').src = 'about:blank';
+  $('padFrame').removeAttribute('src');
+  clearInterval(state.padTimer);
+  state.padTimer = setInterval(() => {
+    if (!state.padWin || state.padWin.closed) {
+      clearInterval(state.padTimer);
+      state.padTimer = null;
+      state.padWin = null;
+    }
+  }, 1000);
+};
 $('padBtn').onclick = () => togglePad();
 $('playerPadBtn').onclick = () => togglePad();
+$('padPopBtn').onclick = openPadWindow;
 $('padClose').onclick = () => togglePad(false);
 $('qrBtn').onclick = () => $('joinSheet').showModal();
 $('qrTopBtn').onclick = () => $('joinSheet').showModal();
+$('popBtn').onclick = openGameWindow;
+$('hostReturnBtn').onclick = closeHostWindow;
 
 if (navigator.share) {
   $('copyBtn').textContent = 'Поделиться';
@@ -1052,6 +1120,7 @@ function sessionFor(deviceId) {
     type: 'ac', action: 'session', deviceId, code, devices,
     gameName: state.playing ? state.playing.name : undefined,
     gameLocation: state.playing ? state.playing.screen : (state.gameLocation || null),
+    gameLink: location.origin + base + 'p?g=' + encodeURIComponent(state.playing ? state.playing.id : ''),
   };
 }
 
@@ -1116,7 +1185,9 @@ function onDevice(m) {
 }
 
 window.addEventListener('message', (e) => {
-  if (e.source !== $('frame').contentWindow) return;
+  if (e.source === state.host) {
+    if (e.origin !== location.origin) return;
+  } else if (e.source !== $('frame').contentWindow) return;
   const d = e.data;
   if (!d || !d.action) return;
   if (d.action === 'ready') {
@@ -1154,12 +1225,14 @@ function onSet(d) {
 }
 
 function launchGame(game) {
+  if (!game || !game.screen) { snack('Не удалось определить адрес игры'); return; }
   state.playing = game;
   state.gameLocation = game.screen;
-  const location = controllerLocation(game.screen);
+  const deviceLocation = controllerLocation(game.screen);
   peers.forEach((p) => {
-    if (p.deviceId !== null && devices[p.deviceId]) devices[p.deviceId].location = location;
+    if (p.deviceId !== null && devices[p.deviceId]) devices[p.deviceId].location = deviceLocation;
   });
+  closeHostWindow();
   $('playName').textContent = game.name;
   $('playMeta').textContent = categoryLabel(game.category) + ' · ' + playersText(game);
   $('loadingName').textContent = game.name;
@@ -1168,12 +1241,50 @@ function launchGame(game) {
   state.loadTimer = setTimeout(() => { $('gameLoading').hidden = true; }, 30000);
   document.body.classList.add('playing');
   $('player').hidden = false;
+  $('frame').hidden = false;
   $('frame').src = game.screen;
   peers.forEach((p, sid) => {
     if (p.deviceId !== null) sendToPeer(p, sid, sessionFor(p.deviceId));
   });
   if ($('sheet').open) $('sheet').close();
+  history.replaceState(null, '', location.pathname + '?g=' + encodeURIComponent(game.id) + location.hash);
   snack('Запускаем «' + game.name + '»');
+}
+
+function openGameWindow() {
+  if (!state.playing) return;
+  const url = base + 'game.html?src=' + encodeURIComponent(state.playing.screen)
+    + '&name=' + encodeURIComponent(state.playing.name);
+  const w = window.open(url, 'waterconsole-game', 'popup,width=1280,height=760');
+  if (!w) { snack('Разрешите всплывающие окна'); return; }
+  state.host = w;
+  $('frame').hidden = true;
+  $('frame').src = 'about:blank';
+  $('gameLoading').hidden = true;
+  $('hostActive').hidden = false;
+  clearInterval(state.hostTimer);
+  state.hostTimer = setInterval(() => {
+    if (!state.host || state.host.closed) closeHostWindow();
+  }, 500);
+  snack('Игра открыта в отдельном окне');
+}
+
+function closeHostWindow() {
+  clearInterval(state.hostTimer);
+  state.hostTimer = null;
+  if (state.host && !state.host.closed) state.host.close();
+  state.host = null;
+  $('hostActive').hidden = true;
+  const frame = $('frame');
+  if (frame) {
+    frame.hidden = false;
+    if (state.playing && frame.getAttribute('src') !== state.playing.screen) {
+      $('gameLoading').hidden = false;
+      clearTimeout(state.loadTimer);
+      state.loadTimer = setTimeout(() => { $('gameLoading').hidden = true; }, 30000);
+      frame.src = state.playing.screen;
+    }
+  }
 }
 
 function exitGame() {
@@ -1182,11 +1293,14 @@ function exitGame() {
   state.gameLocation = null;
   clearTimeout(state.loadTimer);
   $('gameLoading').hidden = true;
+  closeHostWindow();
   $('frame').src = 'about:blank';
   $('player').hidden = true;
   $('player').classList.remove('bar-hidden');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   document.body.classList.remove('playing');
+  history.replaceState(null, '', location.pathname + location.hash);
+  $('gameLink').value = '';
   sendPeers({ type: 'ac', action: 'lobby', code });
 }
 
@@ -1206,6 +1320,7 @@ function openSheet(game) {
   const link = $('landingLink');
   if (game.landing) { link.href = game.landing; link.hidden = false; } else link.hidden = true;
   $('playBtn').onclick = () => launchGame(game);
+  $('shareBtn').onclick = shareGameLink;
   $('sheet').showModal();
 }
 
@@ -1243,6 +1358,82 @@ function card(game) {
   el.append(cover, body);
   el.addEventListener('click', () => openSheet(game));
   return el;
+}
+
+function parseGameInput(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  const normPath = (u) => new URL(u, 'https://www.airconsole.com').pathname.replace(/\/+$/, '');
+  const byId = state.games.find((g) => g.id === raw);
+  if (byId) return { game: byId };
+
+  const playMatch = raw.match(/^(?:https?:\/\/(?:www\.)?airconsole\.com|(?:www\.)?airconsole\.com)?(\/play\/[^?#\s]+)/i);
+  if (playMatch) {
+    const playPath = playMatch[1].replace(/\/+$/, '');
+    const hit = state.games.find((g) => g.landing && normPath(g.landing) === playPath);
+    if (hit) return { game: hit };
+    return { error: state.games.length ? 'Эта игра не найдена в каталоге AirConsole.' : 'Каталог недоступен — вставьте прямую ссылку на screen.html' };
+  }
+
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^https?:/i.test(raw)) {
+    return { error: 'Некорректная ссылка на игру' };
+  }
+
+  let candidate = raw;
+  if (/^https?:\/\//i.test(raw)) {
+    candidate = raw;
+  } else if (/^(\/|\.\/|\.\.\/)/.test(raw)) {
+    candidate = new URL(raw, location.href).href;
+  } else if (/^[a-z0-9.-]+(:\d+)?\//i.test(raw)) {
+    const host = raw.split('/')[0].split(':')[0];
+    if (host.includes('.') || host === 'localhost') {
+      candidate = (/^(localhost|127\.0\.0\.1)$/i.test(host) ? 'http://' : 'https://') + raw;
+    } else {
+      candidate = new URL(raw, location.href).href;
+    }
+  } else if (/^(?:localhost(:\d+)?|[a-z0-9-]+\.(?:com|net|org|io|dev|app|gg|me|ru|de|ch|uk|us|co|xyz|site|game|games|online|fun|tv)(?::\d+)?)$/i.test(raw)) {
+    candidate = (/^localhost(:\d+)?$/i.test(raw) ? 'http://' : 'https://') + raw;
+  } else {
+    return { error: state.games.length ? 'Игра с таким ID не найдена' : 'Каталог недоступен — не удалось открыть игру по ID' };
+  }
+
+  let parsed;
+  try { parsed = new URL(candidate); } catch { return { error: 'Некорректная ссылка на игру' }; }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return { error: 'Некорректная ссылка на игру' };
+  if (!parsed.hostname || (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost')) {
+    return { error: 'Некорректная ссылка на игру' };
+  }
+  const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  if (parsed.protocol === 'http:' && (!isLocal || location.protocol === 'https:')) parsed.protocol = 'https:';
+
+  parsed.hash = '';
+  if (!/screen\.html$/i.test(parsed.pathname)) {
+    parsed.pathname = parsed.pathname.replace(/\/?$/, '/') + 'screen.html';
+    parsed.search = '';
+  }
+  const screen = parsed.href;
+  const parts = parsed.pathname.split('/').filter(Boolean);
+  const folder = parts.length > 1 ? parts[parts.length - 2] : parsed.hostname;
+  let name = folder || parsed.hostname;
+  try { name = decodeURIComponent(name); } catch {}
+  return { game: { id: screen, name, screen, category: '', min: 1, max: null, description: 'Игра по внешней ссылке', author: '' } };
+}
+
+function openGameInput(value) {
+  const parsed = parseGameInput(value);
+  if (!parsed) { snack('Вставьте ссылку на игру или ID'); return; }
+  if (parsed.error) { snack(parsed.error); return; }
+  launchGame(parsed.game);
+}
+
+$('openGame').addEventListener('submit', (e) => {
+  e.preventDefault();
+  openGameInput($('gameLink').value);
+});
+
+function shareGameLink() {
+  if (!sheetGame) return;
+  toastCopy(location.origin + base + 'p?g=' + encodeURIComponent(sheetGame.id));
 }
 
 function visibleGames() {
@@ -1295,6 +1486,11 @@ async function loadCatalog() {
     state.games = data.games;
     renderChips();
     renderGames();
+    if (gameParam && !state.playing) {
+      const parsed = parseGameInput(gameParam);
+      if (parsed && parsed.game) launchGame(parsed.game);
+      else if (parsed && parsed.error) snack(parsed.error);
+    }
   } catch (e) {
     $('games').replaceChildren();
     $('gameCount').textContent = 'Каталог недоступен';
@@ -1314,6 +1510,11 @@ async function loadCatalog() {
       loadCatalog();
     };
     $('empty').append(title, sub, retry);
+    if (gameParam && !state.playing) {
+      const parsed = parseGameInput(gameParam);
+      if (parsed && parsed.game) launchGame(parsed.game);
+      else if (parsed && parsed.error) snack(parsed.error);
+    }
   }
 }
 

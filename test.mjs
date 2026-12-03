@@ -84,6 +84,21 @@ try {
   assert.equal(controller.status, 200);
   assert.match(await controller.text(), /WaterConsole/);
 
+  const gameWin = await fetch(`http://127.0.0.1:${port}/game.html`);
+  assert.equal(gameWin.status, 200);
+  assert.match(await gameWin.text(), /WaterConsole/);
+
+  for (const shortPath of ['/p?g=a.game', '/g?g=a.game']) {
+    const shortRes = await fetch(`http://127.0.0.1:${port}${shortPath}`);
+    assert.equal(shortRes.status, 200);
+    assert.match(shortRes.headers.get('content-type') || '', /text\/html/);
+    assert.match(await shortRes.text(), /WaterConsole/);
+  }
+
+  const tw = await fetch(`http://127.0.0.1:${port}/turbowarp/airconsole.js`);
+  assert.equal(tw.status, 200);
+  assert.match(await tw.text(), /^\(function \(Scratch\)/);
+
   const sdk = await fetch(`http://127.0.0.1:${port}/airconsole.js`);
   assert.equal(sdk.status, 200);
 
