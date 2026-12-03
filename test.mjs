@@ -108,6 +108,13 @@ try {
   assert.equal(tw.status, 200);
   assert.match(await tw.text(), /^\(function \(Scratch\)/);
 
+  for (const cPath of ['/console', '/tv']) {
+    const cRes = await fetch(`http://127.0.0.1:${port}${cPath}`);
+    assert.equal(cRes.status, 200);
+    assert.match(cRes.headers.get('content-type') || '', /text\/html/);
+    assert.match(await cRes.text(), /WaterConsole/);
+  }
+
   for (const docsPath of ['/docs', '/docs/']) {
     const docsRes = await fetch(`http://127.0.0.1:${port}${docsPath}`);
     assert.equal(docsRes.status, 200);

@@ -40,7 +40,8 @@ Build custom screen & controller games in TurboWarp using the unsandboxed extens
 ## Stack
 
 - `server.mjs` — static files, `/p` and `/g` game link routes, WebSocket signaling rooms, catalog endpoint. Only dependency: `ws`.
-- `public/screen.html` — Material 3 dark lobby, catalog, game host frame, local gamepad.
+- `public/screen.html` — Material 3 dark lobby, catalog (AirConsole & WaterConsole tabs, 24 per page), game host frame, local gamepad.
+- `public/console.html` — TV / Console Mode (`/console`, `/tv`): Big-Picture UI controlled from the phone remote (`controller.html`) or keyboard, with local pad fallback.
 - `public/game.html` — popup window wrapper forwarding `postMessage` between the game iframe and `window.opener`.
 - `public/controller.html` — phone controller: room-code join, waiting state, full-screen game frame.
 - `public/turbowarp/` — unsandboxed TurboWarp extension and guide.

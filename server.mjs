@@ -137,6 +137,7 @@ export function createServer() {
     }
     if (pathname === '/') pathname = '/screen.html';
     else if (pathname === '/p' || pathname === '/g') pathname = '/screen.html'; // short game link: /p?g=<id>
+    else if (pathname === '/console' || pathname === '/tv') pathname = '/console.html';
     else if (pathname.endsWith('/')) pathname += 'index.html';
     const file = path.resolve(root, '.' + pathname);
     if (!file.startsWith(root + path.sep)) {

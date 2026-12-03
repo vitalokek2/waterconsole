@@ -1,0 +1,1404 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0e12">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>WaterConsole — режим консоли</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --primary: #9dd3ff;
+    --on-primary: #00344f;
+    --primary-container: #0b4f73;
+    --on-primary-container: #cde9ff;
+    --secondary-container: #37475a;
+    --on-secondary-container: #d5e4f7;
+    --tertiary: #a6d8c4;
+    --surface: #0b0e12;
+    --surface-container-low: #14191f;
+    --surface-container: #1b2229;
+    --surface-container-high: #232c35;
+    --on-surface: #e6edf3;
+    --on-surface-variant: #a6b2be;
+    --outline: #3c4752;
+    --outline-variant: #29323b;
+    --good: #7ddba4;
+    --warn: #ffd180;
+    --error: #ffb4ab;
+    --font: "Roboto Flex", "Roboto", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--surface); color: var(--on-surface); font-family: var(--font); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button, input, a { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  .backdrop {
+    position: fixed;
+    inset: -40px;
+    z-index: 0;
+    background-size: cover;
+    background-position: center;
+    filter: blur(52px) saturate(1.25) brightness(0.36);
+    opacity: 0.55;
+    transition: background-image 0.35s ease, opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .backdrop-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background:
+      radial-gradient(90% 60% at 75% 15%, rgba(77, 163, 214, 0.16), transparent 65%),
+      linear-gradient(180deg, rgba(11, 14, 18, 0.55), rgba(11, 14, 18, 0.92) 72%, #0b0e12);
+    pointer-events: none;
+  }
+
+  .console-shell {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding: max(14px, env(safe-area-inset-top)) max(26px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left));
+    gap: 14px;
+  }
+
+  .hud {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .logo-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #bde8ff, #62b9e6 48%, #2e86b8);
+    color: #043149;
+  }
+  .tv-tag {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: rgba(20, 25, 31, 0.78);
+    backdrop-filter: blur(12px);
+  }
+  .tab {
+    height: 34px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--on-surface-variant);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .tab.active { background: var(--primary); color: var(--on-primary); }
+
+  .hud-spacer { flex: 1; }
+
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: rgba(27, 34, 41, 0.8);
+    color: var(--on-surface);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    backdrop-filter: blur(12px);
+    white-space: nowrap;
+  }
+  .pill-btn:hover { background: var(--surface-container-high); border-color: var(--outline); }
+  .pill-btn.primary { border-color: transparent; background: var(--primary-container); color: var(--on-primary-container); }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 50%;
+    background: rgba(27, 34, 41, 0.8);
+    color: var(--on-surface-variant);
+    cursor: pointer;
+  }
+  .icon-btn:hover { color: var(--on-surface); background: var(--surface-container-high); }
+
+  .players-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: rgba(20, 25, 31, 0.8);
+    font-size: 12px;
+    color: var(--on-surface-variant);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  .players-strip.ready .dot { background: var(--good); box-shadow: 0 0 0 3px rgba(125, 219, 164, 0.16); }
+  .p-badge {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .clock { font-size: 14px; font-weight: 500; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; padding: 0 4px; }
+
+  .cats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cat {
+    height: 30px;
+    padding: 0 13px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: rgba(20, 25, 31, 0.65);
+    color: var(--on-surface-variant);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .cat.active { border-color: transparent; background: var(--secondary-container); color: var(--on-secondary-container); }
+
+  .hero {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+    padding: 18px 22px;
+    border: 1px solid rgba(60, 71, 82, 0.55);
+    border-radius: 28px;
+    background: linear-gradient(135deg, rgba(27, 34, 41, 0.82), rgba(16, 21, 27, 0.72));
+    backdrop-filter: blur(18px);
+    min-height: 236px;
+  }
+  .hero-art {
+    position: relative;
+    width: 210px;
+    height: 200px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: radial-gradient(circle at 35% 30%, var(--primary-container), var(--surface-container-high) 75%);
+    display: grid;
+    place-items: center;
+  }
+  .hero-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hero-art .initial { font-size: 64px; font-weight: 300; color: var(--primary); }
+  .hero-info { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .hero-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--tertiary); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+  .hero-meta span.tag { padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--on-surface-variant); text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .hero-info h1 { margin: 0; font-size: clamp(24px, 3vw, 34px); font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hero-desc {
+    margin: 0;
+    color: var(--on-surface-variant);
+    font-size: 14px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    max-width: 720px;
+  }
+  .hero-actions { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+  .btn-play {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 46px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-play:hover { background: #bde8ff; }
+  .hint-key { font-size: 12px; color: var(--on-surface-variant); margin-left: auto; }
+
+  .shelf-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .shelf {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 12px 6px 14px;
+    scrollbar-width: none;
+    align-items: stretch;
+  }
+  .shelf::-webkit-scrollbar { display: none; }
+  .tile {
+    flex: 0 0 164px;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--surface-container-low);
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+  .tile:hover { background: var(--surface-container); }
+  .tile.focused {
+    border-color: var(--primary);
+    background: var(--surface-container);
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(157, 211, 255, 0.22);
+  }
+  .tile-cover {
+    position: relative;
+    aspect-ratio: 1;
+    background: radial-gradient(circle at 35% 30%, var(--primary-container), var(--surface-container-high) 75%);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .tile-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile-cover .initial { font-size: 40px; font-weight: 300; color: var(--primary); }
+  .tile.add-tile { border-style: dashed; border-color: var(--outline); }
+  .tile.add-tile.focused { border-style: solid; border-color: var(--primary); }
+  .tile-body { padding: 10px 11px 12px; }
+  .tile-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile-sub { font-size: 10px; color: var(--on-surface-variant); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .shelf-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--on-surface-variant);
+  }
+  .pager { display: inline-flex; align-items: center; gap: 8px; }
+  .page-btn {
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: rgba(20, 25, 31, 0.8);
+    color: var(--on-surface);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .page-btn:disabled { opacity: 0.4; cursor: default; }
+
+  dialog { border: 0; padding: 0; background: transparent; color: var(--on-surface); }
+  dialog::backdrop { background: rgba(3, 5, 7, 0.74); backdrop-filter: blur(8px); }
+  .modal-card {
+    width: min(94vw, 460px);
+    padding: 26px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 28px;
+    background: var(--surface-container);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+    text-align: center;
+  }
+  .modal-card h2 { margin: 0 0 6px; font-size: 22px; font-weight: 500; }
+  .modal-card p { margin: 0; color: var(--on-surface-variant); font-size: 13px; line-height: 1.5; }
+  .big-code { margin: 18px 0 6px; color: var(--primary); font-size: 42px; font-weight: 600; letter-spacing: 0.22em; text-indent: 0.22em; }
+  .qr-wrap { display: flex; justify-content: center; margin: 14px 0; }
+  .qr { padding: 10px; border-radius: 16px; background: #fff; line-height: 0; }
+  .qr svg { display: block; width: 164px; height: 164px; }
+  .modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
+    background: var(--surface-container-high); color: var(--primary);
+    font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none;
+  }
+  .btn.filled { background: var(--primary); color: var(--on-primary); }
+  .btn.ghost { background: transparent; color: var(--on-surface-variant); height: 38px; }
+
+  .add-form { text-align: left; }
+  .add-form label { display: block; margin-top: 14px; }
+  .add-form label span { display: block; margin-bottom: 6px; font-size: 11px; color: var(--on-surface-variant); text-transform: uppercase; letter-spacing: 0.08em; }
+  .add-form input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--outline-variant); border-radius: 12px; outline: 0; background: var(--surface-container-low); color: var(--on-surface); font-size: 13px; }
+  .add-form input:focus { border-color: var(--primary); }
+  .add-error { margin: 8px 0 0; color: var(--error); font-size: 12px; }
+  .add-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+  .player { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: #000; }
+  .player-top {
+    display: flex; align-items: center; gap: 10px; min-height: 54px;
+    padding: 6px max(14px, env(safe-area-inset-left));
+    background: #0d1116; border-bottom: 1px solid #1f262d;
+  }
+  .player-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .player-title strong { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player-title span { font-size: 11px; color: var(--on-surface-variant); }
+  .player.bar-hidden .player-top { display: none; }
+  .bar-peek {
+    position: absolute; top: 8px; right: 8px; z-index: 6; width: 38px; height: 38px;
+    border: 0; border-radius: 50%; background: rgba(13, 17, 22, 0.74); color: var(--on-surface-variant);
+    display: none; place-items: center; cursor: pointer;
+  }
+  .player.bar-hidden .bar-peek { display: grid; }
+  .stage { position: relative; flex: 1; min-height: 0; background: #000; }
+  .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  .game-loading {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 20px; background: radial-gradient(80% 60% at 50% 42%, #14212a, #06090b 80%);
+    color: var(--on-surface-variant); font-size: 12px; text-align: center;
+  }
+  .game-loading strong { color: var(--on-surface); font-size: 17px; font-weight: 500; }
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--outline-variant); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .local-pad {
+    position: fixed; right: 16px; bottom: 16px; z-index: 150;
+    width: min(360px, calc(100vw - 24px)); height: min(620px, calc(100dvh - 100px));
+    display: flex; flex-direction: column; border: 1px solid var(--outline); border-radius: 24px;
+    background: var(--surface-container); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); overflow: hidden;
+  }
+  .local-pad-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--outline-variant); font-size: 13px; color: var(--on-surface-variant); }
+  .local-pad-head strong { color: var(--on-surface); font-weight: 500; }
+  .local-pad-head span { font-size: 11px; margin-right: auto; }
+  .local-pad-head .icon-btn { width: 32px; height: 32px; border: 0; background: transparent; }
+  .local-pad iframe { flex: 1; width: 100%; border: 0; background: #000; }
+
+  .snack {
+    position: fixed; left: 50%; bottom: 24px; z-index: 300;
+    padding: 11px 18px; border: 1px solid var(--outline-variant); border-radius: 12px;
+    background: var(--surface-container-high); color: var(--on-surface); font-size: 13px;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    opacity: 0; pointer-events: none; transform: translate(-50%, 16px); transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .snack.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 780px) {
+    .console-shell { padding: 12px 14px; }
+    .hero { grid-template-columns: 1fr; padding: 14px; min-height: 0; gap: 12px; }
+    .hero-art { width: 100%; height: 140px; }
+    .hint-key, .clock { display: none; }
+    .tile { flex: 0 0 132px; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop" id="backdrop"></div>
+<div class="backdrop-scrim"></div>
+
+<div class="console-shell" id="consoleShell">
+  <header class="hud">
+    <a class="brand" href="./" title="Перейти в веб-каталог">
+      <span class="logo-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M2.5 14.5c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M2.5 9c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></svg>
+      </span>
+      <span>WaterConsole</span>
+      <span class="tv-tag">Console</span>
+    </a>
+
+    <div class="tabs" role="tablist" aria-label="Разделы">
+      <button class="tab active" id="tabAir" type="button" role="tab" aria-selected="true">AirConsole</button>
+      <button class="tab" id="tabWater" type="button" role="tab" aria-selected="false">WaterConsole</button>
+    </div>
+
+    <div class="hud-spacer"></div>
+
+    <div class="players-strip" id="playersStrip" title="Подключённые контроллеры">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="playersText">Нет пульта</span>
+    </div>
+
+    <button class="pill-btn primary" id="pairBtn" type="button" title="Подключить телефон">
+      <span>Код</span>
+      <b id="codeText">-----</b>
+    </button>
+
+    <button class="pill-btn" id="padBtn" type="button" title="Локальный пульт на этом ПК">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
+      <span>Пульт</span>
+    </button>
+
+    <a class="pill-btn" href="./" title="Обычный веб-каталог">Веб-режим</a>
+
+    <button class="icon-btn" id="fsBtn" type="button" aria-label="Полный экран" title="Полный экран">
+      <svg id="fsIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>
+    </button>
+
+    <span class="clock" id="clock">00:00</span>
+  </header>
+
+  <div class="cats" id="cats"></div>
+
+  <section class="hero" aria-live="polite">
+    <div class="hero-art" id="heroArt"><span class="initial">W</span></div>
+    <div class="hero-info">
+      <div class="hero-meta">
+        <span id="heroCat">Каталог</span>
+        <span class="tag" id="heroPlayers">1+ игроков</span>
+        <span class="tag" id="heroAuthor" hidden></span>
+      </div>
+      <h1 id="heroTitle">Загрузка…</h1>
+      <p class="hero-desc" id="heroDesc">Подключите телефон по QR-коду или используйте локальный пульт.</p>
+      <div class="hero-actions">
+        <button class="btn-play" id="heroPlayBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          <span id="heroPlayLabel">Играть</span>
+        </button>
+        <button class="pill-btn" id="heroRemoveBtn" type="button" hidden>Удалить</button>
+        <span class="hint-key">◀ ▶ выбор · Enter / A — играть · Телефон управляет меню</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="shelf-wrap">
+    <div class="shelf" id="shelf" role="listbox" aria-label="Игры"></div>
+    <div class="shelf-bar">
+      <span id="shelfCount">Загрузка каталога…</span>
+      <div class="pager" id="pager" hidden>
+        <button class="page-btn" id="prevPageBtn" type="button">← Назад</button>
+        <span id="pageLabel">Стр. 1 / 1</span>
+        <button class="page-btn" id="nextPageBtn" type="button">Вперёд →</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="player" id="player" hidden aria-label="Игра">
+  <div class="player-top">
+    <button class="icon-btn" id="backBtn" type="button" aria-label="В меню консоли" title="В меню консоли">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="player-title"><strong id="playName">Игра</strong><span id="playMeta"></span></div>
+    <button class="pill-btn" id="playerPairBtn" type="button">Код <b id="playCode">-----</b></button>
+    <button class="icon-btn" id="playerPadBtn" type="button" aria-label="Локальный пульт" title="Локальный пульт">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
+    </button>
+    <button class="icon-btn" id="popBtn" type="button" aria-label="Открыть в отдельном окне" title="Открыть в отдельном окне">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+    </button>
+    <button class="icon-btn" id="barBtn" type="button" aria-label="Скрыть панель" title="Скрыть панель">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 15l7-7 7 7"/></svg>
+    </button>
+  </div>
+  <div class="stage">
+    <button class="bar-peek" id="barPeek" type="button" aria-label="Показать панель">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 9l7 7 7-7"/></svg>
+    </button>
+    <iframe id="frame" title="Игра" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
+    <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span>Загрузка игры…</span></div>
+    <div class="game-loading" id="hostActive" hidden><strong>Игра в отдельном окне</strong><button class="pill-btn" id="hostReturnBtn" type="button">Вернуть сюда</button></div>
+  </div>
+</section>
+
+<dialog id="pairDialog" aria-label="Подключить телефон">
+  <div class="modal-card">
+    <h2 id="pairTitle">Подключите телефон</h2>
+    <p id="pairSub">Телефон станет пультом управления консолью и контроллером в играх.</p>
+    <div class="big-code" id="pairCode">-----</div>
+    <div class="qr-wrap"><div id="pairQr" class="qr" aria-label="QR-код для подключения"></div></div>
+    <div class="modal-actions">
+      <button class="btn filled" id="pairLocalPadBtn" type="button">Открыть локальный пульт</button>
+      <button class="btn" id="pairCopyBtn" type="button">Копировать ссылку для телефона</button>
+      <button class="btn" id="pairForcePlayBtn" type="button" hidden>Всё равно запустить без пульта</button>
+      <button class="btn ghost" id="pairCloseBtn" type="button">Продолжить в меню</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="addGameSheet" aria-label="Добавить игру">
+  <div class="modal-card add-form">
+    <h2>Добавить игру</h2>
+    <p>Укажите ссылку на <code>screen.html</code>, папку игры, ссылку <code>airconsole.com/play/…</code> или ID.</p>
+    <form id="addGameForm" novalidate>
+      <label>
+        <span>Ссылка или ID</span>
+        <input id="addGameUrl" type="text" placeholder="https://example.com/game/screen.html" required autocomplete="off">
+      </label>
+      <label>
+        <span>Название (необязательно)</span>
+        <input id="addGameName" type="text" placeholder="Моя игра" autocomplete="off">
+      </label>
+      <p class="add-error" id="addGameError" hidden></p>
+      <div class="add-row">
+        <button class="btn ghost" id="addGameCancel" type="button">Отмена</button>
+        <button class="btn" type="submit">Добавить</button>
+        <button class="btn filled" id="addAndPlayBtn" type="button">Добавить и играть</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<aside class="local-pad" id="localPad" hidden aria-label="Локальный пульт">
+  <div class="local-pad-head">
+    <strong>Локальный пульт</strong>
+    <span>этот ПК</span>
+    <button class="icon-btn" id="padPopBtn" type="button" aria-label="Открыть в окне" title="Открыть пульт в отдельном окне">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+    </button>
+    <button class="icon-btn" id="padClose" type="button" aria-label="Закрыть пульт">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <iframe id="padFrame" title="Локальный пульт" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write"></iframe>
+</aside>
+
+<div class="snack" id="snack" role="status" aria-live="polite"></div>
+
+<script src="qr.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const base = location.pathname.replace(/\/(console|tv)\/?$/, '/').replace(/[^/]*$/, '');
+const code = (location.hash.slice(1).match(/^[a-z0-9]{4,8}$/i) || [Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('')])[0].toUpperCase();
+if (!location.hash) history.replaceState(null, '', '#' + code);
+const controllerUrl = location.origin + base + 'controller.html?code=' + encodeURIComponent(code);
+const PAGE_SIZE = 24;
+const CUSTOM_STORAGE_KEY = 'waterconsole.customGames';
+
+function loadCustomGames() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter((g) => g && g.screen).map((g) => ({ ...g, _custom: true })) : [];
+  } catch { return []; }
+}
+function saveCustomGames(list) {
+  try { localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(list.map(({ _custom, ...rest }) => rest))); } catch {}
+}
+
+const devices = [{
+  location: '', custom: {}, uid: 'screen', nickname: 'Screen', players: [],
+  auth: false, premium: false, language: 'ru', client: { app: 'console', version: 1 },
+}];
+const peers = new Map();
+const state = {
+  games: [], localGames: [], customGames: loadCustomGames(),
+  tab: 'airconsole', category: 'all', page: 1, focusIdx: 0,
+  playing: null, ws: null, nextDeviceId: 1, gameLocation: null,
+  loadTimer: null, host: null, hostTimer: null, padWin: null, padTimer: null,
+  pendingGame: null, initialPairShown: false,
+};
+let snackTimer;
+
+$('codeText').textContent = code;
+$('playCode').textContent = code;
+$('pairCode').textContent = code;
+if (typeof qrcode === 'function') {
+  const qr = qrcode(0, 'M');
+  qr.addData(controllerUrl);
+  qr.make();
+  $('pairQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+
+function updateClock() {
+  const d = new Date();
+  $('clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+updateClock();
+setInterval(updateClock, 15000);
+
+function snack(text) {
+  const el = $('snack');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(snackTimer);
+  snackTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => snack('Ссылка скопирована')).catch(() => snack('Скопируйте ссылку вручную'));
+  } else snack('Скопируйте ссылку вручную');
+}
+
+const categoryNames = { coop: 'Кооператив', pvp: 'Битва', card: 'Карточные', sport: 'Спорт', local: 'Локальная', custom: 'Своя игра' };
+const categoryLabel = (c) => categoryNames[c] || (c ? c[0].toUpperCase() + c.slice(1) : 'Игра');
+const playersLabel = (g) => g.max && g.max !== g.min ? g.min + '–' + g.max : String(g.min || 1) + (g.max ? '' : '+');
+const controllerLocation = (screen) => {
+  const value = String(screen || '').trim();
+  if (!value) return '';
+  try {
+    const u = new URL(value, location.href);
+    if (/screen\.html$/i.test(u.pathname)) u.pathname = u.pathname.replace(/screen\.html$/i, 'controller.html');
+    else if (u.pathname.endsWith('/')) u.pathname += 'controller.html';
+    else u.pathname = u.pathname.replace(/[^/]+$/, 'controller.html');
+    return u.href;
+  } catch {
+    return value.replace(/screen\.html(\?.*)?$/i, 'controller.html$1');
+  }
+};
+
+const post = (m) => {
+  if (state.host && !state.host.closed) { state.host.postMessage(m, location.origin); return; }
+  const frame = $('frame');
+  if (frame && frame.contentWindow) frame.contentWindow.postMessage(m, '*');
+};
+const send = (m) => state.ws && state.ws.readyState === 1 && state.ws.send(JSON.stringify(m));
+const sendToPeer = (p, sid, m) => {
+  if (p.ch && p.ch.readyState === 'open') p.ch.send(JSON.stringify(m));
+  else send({ type: 'relay', to: sid, data: m });
+};
+const sendPeers = (m) => peers.forEach((p, sid) => sendToPeer(p, sid, m));
+const broadcast = (m) => { post(m); sendPeers(m); };
+const toDevice = (id, m) => peers.forEach((p, sid) => { if (p.deviceId === id) sendToPeer(p, sid, m); });
+
+function activeControllerCount() {
+  let n = 0;
+  peers.forEach((p) => { if (p.deviceId !== null) n++; });
+  return n;
+}
+
+function updatePlayersUi() {
+  const strip = $('playersStrip');
+  const ids = [];
+  peers.forEach((p) => { if (p.deviceId !== null) ids.push(p.deviceId); });
+  ids.sort((a, b) => a - b);
+  if (ids.length === 0) {
+    strip.classList.remove('ready');
+    strip.replaceChildren(
+      Object.assign(document.createElement('span'), { className: 'dot' }),
+      Object.assign(document.createElement('span'), { textContent: 'Нет пульта' })
+    );
+  } else {
+    strip.classList.add('ready');
+    const children = [Object.assign(document.createElement('span'), { className: 'dot' })];
+    ids.slice(0, 4).forEach((id) => {
+      const b = document.createElement('span');
+      b.className = 'p-badge';
+      b.textContent = 'P' + id;
+      children.push(b);
+    });
+    if (ids.length > 4) children.push(Object.assign(document.createElement('span'), { textContent: '+' + (ids.length - 4) }));
+    strip.replaceChildren(...children);
+    if ($('pairDialog').open && !state.pendingGame) $('pairDialog').close();
+  }
+}
+
+function consoleStateMsg() {
+  const items = currentPageItems();
+  const focused = items[state.focusIdx];
+  return {
+    type: 'ac',
+    action: 'console_state',
+    tabLabel: state.tab === 'waterconsole' ? 'WaterConsole' : 'AirConsole',
+    focusTitle: focused ? focused.name : 'Главное меню',
+  };
+}
+
+function broadcastConsoleState() {
+  if (state.playing) return;
+  sendPeers(consoleStateMsg());
+}
+
+function connectSignal() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(proto + '//' + location.host + base + 'signal');
+  state.ws = ws;
+  ws.onopen = () => {
+    if (state.ws !== ws) return;
+    send({ type: 'hello', role: 'screen', code });
+  };
+  ws.onmessage = (e) => {
+    if (state.ws !== ws) return;
+    try { onSignal(JSON.parse(e.data)); } catch {}
+  };
+  ws.onclose = () => {
+    if (state.ws !== ws) return;
+    setTimeout(connectSignal, 2500);
+  };
+}
+
+function onSignal(m) {
+  if (m.type === 'peer') connectPeer(m.id);
+  else if (m.type === 'left') removePeer(m.id);
+  else if (m.type === 'relay') { const p = peers.get(m.from); if (p) onDevice(p, m.data); }
+  else if (m.type === 'signal') {
+    const p = peers.get(m.from);
+    if (!p) return;
+    const d = m.data;
+    if (d.candidate) p.pc.addIceCandidate(d.candidate).catch(() => {});
+    else if (d.sdp) {
+      (async () => {
+        await p.pc.setRemoteDescription({ type: d.type, sdp: d.sdp });
+        if (d.type === 'offer') {
+          await p.pc.setLocalDescription(await p.pc.createAnswer());
+          send({ type: 'signal', to: m.from, data: { type: 'answer', sdp: p.pc.localDescription.sdp } });
+        }
+      })().catch(() => {});
+    }
+  }
+}
+
+function sessionFor(deviceId) {
+  return {
+    type: 'ac', action: 'session', deviceId, code, devices,
+    gameName: state.playing ? state.playing.name : undefined,
+    gameLocation: state.playing ? state.playing.screen : (state.gameLocation || null),
+    gameLink: location.origin + base + 'p?g=' + encodeURIComponent(state.playing ? state.playing.id : ''),
+  };
+}
+
+async function connectPeer(id) {
+  if (peers.has(id)) return;
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  const peer = { pc, ch: null, deviceId: null };
+  peers.set(id, peer);
+  pc.onicecandidate = (e) => e.candidate && send({ type: 'signal', to: id, data: { candidate: e.candidate.toJSON() } });
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') removePeer(id);
+  };
+
+  const activate = () => {
+    if (peer.deviceId !== null || !peers.has(id)) return;
+    const devId = state.nextDeviceId++;
+    peer.deviceId = devId;
+    devices[devId] = {
+      location: state.playing ? controllerLocation(state.playing.screen) : '', custom: {}, uid: 'guest-' + devId,
+      nickname: 'Игрок ' + devId, language: 'ru', auth: false, premium: false,
+      client: { app: 'browser', version: 1 },
+    };
+    const lobbyMsg = { ...consoleStateMsg(), type: 'ac', action: 'lobby', deviceId: devId, code, mode: 'console' };
+    sendToPeer(peer, id, state.playing ? sessionFor(devId) : lobbyMsg);
+    broadcast({ action: 'update', device_id: devId, device_data: devices[devId] });
+    updatePlayersUi();
+    snack('Игрок ' + devId + ' подключился');
+    if (state.pendingGame) {
+      const g = state.pendingGame;
+      state.pendingGame = null;
+      if ($('pairDialog').open) $('pairDialog').close();
+      launchGame(g, true);
+    }
+  };
+
+  const ch = pc.createDataChannel('ac');
+  peer.ch = ch;
+  ch.onopen = activate;
+  ch.onmessage = (e) => { try { onDevice(peer, JSON.parse(e.data)); } catch {} };
+  ch.onclose = () => { peer.ch = null; };
+  setTimeout(activate, 4000);
+
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  send({ type: 'signal', to: id, data: { type: 'offer', sdp: offer.sdp } });
+}
+
+function removePeer(id) {
+  const peer = peers.get(id);
+  if (!peer) return;
+  peers.delete(id);
+  if (peer.deviceId !== null) {
+    devices[peer.deviceId] = undefined;
+    broadcast({ action: 'update', device_id: peer.deviceId, device_data: null });
+  }
+  peer.pc.close();
+  updatePlayersUi();
+}
+
+function onDevice(peer, m) {
+  const fromId = peer && peer.deviceId;
+  if (fromId === null || fromId === undefined || !m || !m.action) return;
+  if (m.action === 'console_nav') {
+    handleNav(m.key);
+    return;
+  }
+  if (m.action === 'message') {
+    const msg = { action: 'message', from: fromId, data: m.data };
+    if (m.to === undefined) {
+      post(msg);
+      peers.forEach((other, sid) => {
+        if (other.deviceId !== null && other.deviceId !== fromId) sendToPeer(other, sid, { type: 'ac', ...msg });
+      });
+    } else if (m.to === 0) post(msg);
+    else toDevice(m.to, { type: 'ac', ...msg });
+  } else if (m.action === 'set' && m.key === 'custom') {
+    if (!devices[fromId]) return;
+    devices[fromId] = { ...devices[fromId], custom: m.value };
+    broadcast({ action: 'update', device_id: fromId, device_data: { ...devices[fromId], _is_custom_update: true } });
+  } else if (m.action === 'motion') post({ action: 'device_motion', data: m.data });
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source === state.host) {
+    if (e.origin !== location.origin) return;
+  } else if (e.source !== $('frame').contentWindow) return;
+  const d = e.data;
+  if (!d || !d.action) return;
+  if (d.action === 'ready') {
+    devices[0].location = d.location;
+    state.gameLocation = d.location;
+    const loc = controllerLocation(d.location);
+    devices.forEach((device, id) => { if (id > 0 && device) device.location = loc; });
+    clearTimeout(state.loadTimer);
+    $('gameLoading').hidden = true;
+    post({ action: 'ready', device_id: 0, devices, code, server_time_offset: 0 });
+  } else if (d.action === 'message') {
+    const m = { type: 'ac', action: 'message', from: 0, data: d.data };
+    if (d.to === undefined) sendPeers(m); else toDevice(d.to, m);
+  } else if (d.action === 'set') {
+    const { key: k, value: v } = d;
+    if (k === 'custom') {
+      devices[0].custom = v;
+      broadcast({ action: 'update', device_id: 0, device_data: { ...devices[0], _is_custom_update: true } });
+    } else if (k === 'players') {
+      devices[0].players = v;
+      broadcast({ action: 'update', device_id: 0, device_data: { ...devices[0], _is_players_update: true } });
+    } else if (k === 'vibrate') sendPeers({ type: 'ac', action: 'vibrate', time: v });
+    else if (k === 'home') sendPeers({ type: 'ac', action: 'navigate', url: v });
+    else if (k === 'persistentrequest') post({ action: 'persistentrequest', data: {} });
+    else if (k === 'persistentstore') post({ action: 'persistentstore', uid: v && v.uid });
+    else if (k === 'highscores') post({ action: 'highscores', highscores: [] });
+    else if (k === 'highscore') post({ action: 'highscore', highscore: null });
+    else if (k === 'ad') post({ action: 'ad', complete: false });
+  }
+});
+
+function resetDevicesState(locationUrl) {
+  devices[0].custom = {};
+  devices[0].players = [];
+  devices[0].location = locationUrl || '';
+  const ctrlLoc = locationUrl ? controllerLocation(locationUrl) : '';
+  devices.forEach((d, id) => { if (id > 0 && d) { d.custom = {}; d.location = ctrlLoc; } });
+}
+
+function openPairModal(pendingGame) {
+  state.pendingGame = pendingGame || null;
+  if (pendingGame) {
+    $('pairTitle').textContent = 'Нужен пульт для «' + pendingGame.name + '»';
+    $('pairSub').textContent = 'Отсканируйте QR-код на телефоне или откройте локальный пульт на этом ПК.';
+    $('pairForcePlayBtn').hidden = false;
+  } else {
+    $('pairTitle').textContent = 'Подключите телефон';
+    $('pairSub').textContent = 'Телефон станет пультом управления консолью и контроллером в играх.';
+    $('pairForcePlayBtn').hidden = true;
+  }
+  $('pairDialog').showModal();
+}
+
+function launchGame(game, force) {
+  if (!game || !game.screen) { snack('Не удалось определить адрес игры'); return; }
+  if (!force && activeControllerCount() === 0) {
+    openPairModal(game);
+    return;
+  }
+  state.pendingGame = null;
+  const screenUrl = new URL(game.screen, location.href).href;
+  state.playing = { ...game, screen: screenUrl };
+  state.gameLocation = screenUrl;
+  resetDevicesState(screenUrl);
+  closeHostWindow();
+  $('playName').textContent = game.name;
+  $('playMeta').textContent = categoryLabel(game.category) + ' · ' + playersLabel(game);
+  $('loadingName').textContent = game.name;
+  $('gameLoading').hidden = false;
+  clearTimeout(state.loadTimer);
+  state.loadTimer = setTimeout(() => { $('gameLoading').hidden = true; }, 30000);
+  $('player').hidden = false;
+  $('frame').hidden = false;
+  $('frame').src = screenUrl;
+  peers.forEach((p, sid) => { if (p.deviceId !== null) sendToPeer(p, sid, sessionFor(p.deviceId)); });
+}
+
+function openGameWindow() {
+  if (!state.playing) return;
+  const url = base + 'game.html?src=' + encodeURIComponent(state.playing.screen) + '&name=' + encodeURIComponent(state.playing.name);
+  const w = window.open(url, 'waterconsole-game', 'popup,width=1280,height=760');
+  if (!w) { snack('Разрешите всплывающие окна'); return; }
+  state.host = w;
+  $('frame').hidden = true;
+  $('frame').src = 'about:blank';
+  $('gameLoading').hidden = true;
+  $('hostActive').hidden = false;
+  clearInterval(state.hostTimer);
+  state.hostTimer = setInterval(() => { if (!state.host || state.host.closed) closeHostWindow(); }, 500);
+}
+
+function closeHostWindow() {
+  clearInterval(state.hostTimer);
+  state.hostTimer = null;
+  if (state.host && !state.host.closed) state.host.close();
+  state.host = null;
+  $('hostActive').hidden = true;
+  const frame = $('frame');
+  if (frame) {
+    frame.hidden = false;
+    if (state.playing && frame.getAttribute('src') !== state.playing.screen) {
+      $('gameLoading').hidden = false;
+      clearTimeout(state.loadTimer);
+      state.loadTimer = setTimeout(() => { $('gameLoading').hidden = true; }, 30000);
+      frame.src = state.playing.screen;
+    }
+  }
+}
+
+function exitGame() {
+  if (!state.playing) return;
+  state.playing = null;
+  state.gameLocation = null;
+  resetDevicesState('');
+  clearTimeout(state.loadTimer);
+  $('gameLoading').hidden = true;
+  closeHostWindow();
+  $('frame').src = 'about:blank';
+  $('player').hidden = true;
+  $('player').classList.remove('bar-hidden');
+  sendPeers({ ...consoleStateMsg(), type: 'ac', action: 'lobby', code, mode: 'console' });
+}
+
+const padUrl = base + 'controller.html?code=' + encodeURIComponent(code);
+function togglePad(show) {
+  if (state.padWin && !state.padWin.closed) {
+    $('localPad').hidden = true;
+    if (show !== false) { state.padWin.focus(); snack('Пульт открыт в отдельном окне'); }
+    return;
+  }
+  const el = $('localPad');
+  const next = typeof show === 'boolean' ? show : el.hidden;
+  if (next && !$('padFrame').getAttribute('src')) $('padFrame').src = padUrl;
+  el.hidden = !next;
+}
+function openPadWindow() {
+  const w = window.open(padUrl, 'waterconsole-pad', 'popup,width=420,height=760');
+  if (!w) { snack('Разрешите всплывающие окна'); return; }
+  state.padWin = w;
+  $('localPad').hidden = true;
+  $('padFrame').src = 'about:blank';
+  $('padFrame').removeAttribute('src');
+  clearInterval(state.padTimer);
+  state.padTimer = setInterval(() => {
+    if (!state.padWin || state.padWin.closed) { clearInterval(state.padTimer); state.padTimer = null; state.padWin = null; }
+  }, 1000);
+}
+
+function parseGameInput(value, depth = 0) {
+  const raw = String(value || '').trim();
+  if (!raw || depth > 2) return null;
+  try {
+    if (/^https?:\/\//i.test(raw)) {
+      const selfUrl = new URL(raw);
+      if (selfUrl.origin === location.origin && (selfUrl.pathname === base + 'p' || selfUrl.pathname === base + 'g')) {
+        const inner = (selfUrl.searchParams.get('g') || selfUrl.searchParams.get('game') || '').trim();
+        if (inner) return parseGameInput(inner, depth + 1);
+      }
+    }
+  } catch {}
+  const normPath = (u) => new URL(u, 'https://www.airconsole.com').pathname.replace(/\/+$/, '');
+  const byId = state.games.find((g) => g.id === raw);
+  if (byId) return { game: byId };
+  const playMatch = raw.match(/^(?:https?:\/\/(?:www\.)?airconsole\.com|(?:www\.)?airconsole\.com)?(\/play\/[^?#\s]+)/i);
+  if (playMatch) {
+    const hit = state.games.find((g) => g.landing && normPath(g.landing) === playMatch[1].replace(/\/+$/, ''));
+    if (hit) return { game: hit };
+    return { error: state.games.length ? 'Эта игра не найдена в каталоге AirConsole.' : 'Каталог недоступен — вставьте прямую ссылку на screen.html' };
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^https?:/i.test(raw)) return { error: 'Некорректная ссылка на игру' };
+  let candidate = raw;
+  if (/^https?:\/\//i.test(raw)) candidate = raw;
+  else if (/^(\/|\.\/|\.\.\/)/.test(raw)) candidate = new URL(raw, location.href).href;
+  else if (/^[a-z0-9.-]+(:\d+)?\//i.test(raw)) {
+    const host = raw.split('/')[0].split(':')[0];
+    candidate = (host.includes('.') || host === 'localhost') ? ((/^(localhost|127\.0\.0\.1)$/i.test(host) ? 'http://' : 'https://') + raw) : new URL(raw, location.href).href;
+  } else if (/^(?:localhost(:\d+)?|[a-z0-9-]+\.(?:com|net|org|io|dev|app|gg|me|ru|de|ch|uk|us|co|xyz|site|game|games|online|fun|tv)(?::\d+)?)$/i.test(raw)) {
+    candidate = (/^localhost(:\d+)?$/i.test(raw) ? 'http://' : 'https://') + raw;
+  } else {
+    return { error: state.games.length ? 'Игра с таким ID не найдена' : 'Каталог недоступен — не удалось открыть игру по ID' };
+  }
+  let parsed;
+  try { parsed = new URL(candidate); } catch { return { error: 'Некорректная ссылка на игру' }; }
+  if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || !parsed.hostname || (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost')) {
+    return { error: 'Некорректная ссылка на игру' };
+  }
+  const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  if (parsed.protocol === 'http:' && (!isLocal || location.protocol === 'https:')) parsed.protocol = 'https:';
+  parsed.hash = '';
+  if (!/screen\.html$/i.test(parsed.pathname)) { parsed.pathname = parsed.pathname.replace(/\/?$/, '/') + 'screen.html'; parsed.search = ''; }
+  const screen = parsed.href;
+  const parts = parsed.pathname.split('/').filter(Boolean);
+  let name = parts.length > 1 ? parts[parts.length - 2] : parsed.hostname;
+  try { name = decodeURIComponent(name); } catch {}
+  return { game: { id: screen, name, screen, category: 'custom', min: 1, max: null, description: 'Игра по внешней ссылке', author: '' } };
+}
+
+function sourceGames() {
+  if (state.tab === 'waterconsole') return [...state.customGames, ...state.localGames];
+  return state.games.filter((g) => state.category === 'all' || g.category === state.category);
+}
+
+function totalPages() {
+  const list = sourceGames();
+  if (state.tab === 'waterconsole') return list.length <= PAGE_SIZE - 1 ? 1 : 1 + Math.ceil((list.length - (PAGE_SIZE - 1)) / PAGE_SIZE);
+  return Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+}
+
+function currentPageItems() {
+  const list = sourceGames();
+  if (state.tab === 'waterconsole') {
+    const cap = state.page === 1 ? PAGE_SIZE - 1 : PAGE_SIZE;
+    const start = state.page === 1 ? 0 : (PAGE_SIZE - 1) + (state.page - 2) * PAGE_SIZE;
+    const slice = list.slice(start, start + cap);
+    return state.page === 1 ? [{ _addTile: true, name: 'Добавить игру', description: 'Добавьте свою игру по ссылке на screen.html, папке игры или ID.' }, ...slice] : slice;
+  }
+  const start = (state.page - 1) * PAGE_SIZE;
+  return list.slice(start, start + PAGE_SIZE);
+}
+
+function renderCats() {
+  const wrap = $('cats');
+  if (state.tab === 'waterconsole') { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  const cats = ['all', ...['coop', 'pvp', 'card', 'sport'].filter((c) => state.games.some((g) => g.category === c))];
+  wrap.replaceChildren(...cats.map((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cat' + (state.category === c ? ' active' : '');
+    b.textContent = c === 'all' ? 'Все' : categoryLabel(c);
+    b.onclick = () => { state.category = c; state.page = 1; state.focusIdx = 0; renderCats(); renderShelf(); };
+    return b;
+  }));
+}
+
+function renderHero() {
+  const items = currentPageItems();
+  const item = items[state.focusIdx];
+  const art = $('heroArt');
+  if (!item) {
+    $('heroCat').textContent = 'Пусто';
+    $('heroPlayers').textContent = '';
+    $('heroAuthor').hidden = true;
+    $('heroTitle').textContent = 'Игры не найдены';
+    $('heroDesc').textContent = 'Попробуйте другую категорию или добавьте игру во вкладке WaterConsole.';
+    $('heroPlayBtn').hidden = true;
+    $('heroRemoveBtn').hidden = true;
+    $('backdrop').style.backgroundImage = '';
+    return;
+  }
+  $('heroPlayBtn').hidden = false;
+  if (item._addTile) {
+    art.replaceChildren(Object.assign(document.createElement('span'), { className: 'initial', textContent: '+' }));
+    $('backdrop').style.backgroundImage = '';
+    $('heroCat').textContent = 'WaterConsole';
+    $('heroPlayers').textContent = 'Своя игра';
+    $('heroAuthor').hidden = true;
+    $('heroTitle').textContent = 'Добавить игру';
+    $('heroDesc').textContent = item.description;
+    $('heroPlayLabel').textContent = 'Добавить';
+    $('heroRemoveBtn').hidden = true;
+    return;
+  }
+  if (item.cover) {
+    const img = document.createElement('img');
+    img.src = item.cover;
+    img.alt = item.name;
+    img.onerror = () => art.replaceChildren(Object.assign(document.createElement('span'), { className: 'initial', textContent: item.name.charAt(0).toUpperCase() }));
+    art.replaceChildren(img);
+    $('backdrop').style.backgroundImage = `url("${item.cover}")`;
+  } else {
+    art.replaceChildren(Object.assign(document.createElement('span'), { className: 'initial', textContent: item.name.charAt(0).toUpperCase() }));
+    $('backdrop').style.backgroundImage = '';
+  }
+  $('heroCat').textContent = categoryLabel(item.category);
+  $('heroPlayers').textContent = playersLabel(item) + ' игр.';
+  if (item.author) { $('heroAuthor').textContent = item.author; $('heroAuthor').hidden = false; }
+  else $('heroAuthor').hidden = true;
+  $('heroTitle').textContent = item.name;
+  $('heroDesc').textContent = item.description || 'Запуск игры в консольном режиме.';
+  $('heroPlayLabel').textContent = 'Играть';
+  $('heroRemoveBtn').hidden = !item._custom;
+  $('heroRemoveBtn').onclick = () => {
+    state.customGames = state.customGames.filter((g) => g.screen !== item.screen);
+    saveCustomGames(state.customGames);
+    state.focusIdx = Math.max(0, state.focusIdx - 1);
+    renderShelf();
+    snack('Игра удалена');
+  };
+}
+
+function renderShelf() {
+  const tp = totalPages();
+  if (state.page > tp) state.page = tp;
+  const items = currentPageItems();
+  if (state.focusIdx >= items.length) state.focusIdx = Math.max(0, items.length - 1);
+
+  const shelf = $('shelf');
+  shelf.replaceChildren(...items.map((item, idx) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'tile' + (item._addTile ? ' add-tile' : '') + (idx === state.focusIdx ? ' focused' : '');
+    el.setAttribute('role', 'option');
+    el.setAttribute('aria-selected', String(idx === state.focusIdx));
+    const cover = document.createElement('div');
+    cover.className = 'tile-cover';
+    if (item._addTile) {
+      cover.innerHTML = '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#9dd3ff" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>';
+    } else if (item.cover) {
+      const img = document.createElement('img');
+      img.src = item.cover;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.onerror = () => cover.replaceChildren(Object.assign(document.createElement('span'), { className: 'initial', textContent: item.name.charAt(0).toUpperCase() }));
+      cover.append(img);
+    } else {
+      cover.append(Object.assign(document.createElement('span'), { className: 'initial', textContent: item.name.charAt(0).toUpperCase() }));
+    }
+    const body = document.createElement('div');
+    body.className = 'tile-body';
+    const title = document.createElement('div');
+    title.className = 'tile-title';
+    title.textContent = item.name;
+    const sub = document.createElement('div');
+    sub.className = 'tile-sub';
+    sub.textContent = item._addTile ? 'По ссылке или ID' : categoryLabel(item.category);
+    body.append(title, sub);
+    el.append(cover, body);
+    el.onclick = () => {
+      if (state.focusIdx === idx) activateFocused();
+      else { state.focusIdx = idx; updateFocusVisual(); }
+    };
+    return el;
+  }));
+
+  const total = sourceGames().length;
+  $('shelfCount').textContent = state.tab === 'waterconsole'
+    ? 'WaterConsole · ' + total + ' игр'
+    : 'AirConsole · ' + total + ' игр';
+  $('pager').hidden = tp <= 1;
+  $('pageLabel').textContent = 'Стр. ' + state.page + ' / ' + tp;
+  $('prevPageBtn').disabled = state.page <= 1;
+  $('nextPageBtn').disabled = state.page >= tp;
+
+  renderHero();
+  scrollFocusedTile();
+  broadcastConsoleState();
+}
+
+function updateFocusVisual() {
+  const tiles = $('shelf').querySelectorAll('.tile');
+  tiles.forEach((t, i) => {
+    t.classList.toggle('focused', i === state.focusIdx);
+    t.setAttribute('aria-selected', String(i === state.focusIdx));
+  });
+  renderHero();
+  scrollFocusedTile();
+  broadcastConsoleState();
+}
+
+function scrollFocusedTile() {
+  const focused = $('shelf').querySelector('.tile.focused');
+  if (focused) focused.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+}
+
+function activateFocused() {
+  const item = currentPageItems()[state.focusIdx];
+  if (!item) return;
+  if (item._addTile) {
+    $('addGameError').hidden = true;
+    $('addGameUrl').value = '';
+    $('addGameName').value = '';
+    $('addGameSheet').showModal();
+    return;
+  }
+  launchGame(item);
+}
+
+function setTab(next) {
+  state.tab = next === 'waterconsole' ? 'waterconsole' : 'airconsole';
+  state.page = 1;
+  state.focusIdx = 0;
+  const isWater = state.tab === 'waterconsole';
+  $('tabAir').classList.toggle('active', !isWater);
+  $('tabWater').classList.toggle('active', isWater);
+  renderCats();
+  renderShelf();
+}
+
+function handleNav(key) {
+  if ($('pairDialog').open) {
+    if (key === 'back') $('pairDialog').close();
+    else if (key === 'ok') { $('pairDialog').close(); togglePad(true); }
+    return;
+  }
+  if ($('addGameSheet').open) {
+    if (key === 'back') $('addGameSheet').close();
+    return;
+  }
+  if (state.playing) {
+    if (key === 'back') exitGame();
+    return;
+  }
+  const items = currentPageItems();
+  const tp = totalPages();
+  if (key === 'right') {
+    if (state.focusIdx < items.length - 1) { state.focusIdx++; updateFocusVisual(); }
+    else if (state.page < tp) { state.page++; state.focusIdx = 0; renderShelf(); }
+  } else if (key === 'left') {
+    if (state.focusIdx > 0) { state.focusIdx--; updateFocusVisual(); }
+    else if (state.page > 1) { state.page--; state.focusIdx = PAGE_SIZE - 1; renderShelf(); }
+  } else if (key === 'next_page') {
+    if (state.page < tp) { state.page++; state.focusIdx = 0; renderShelf(); }
+  } else if (key === 'prev_page') {
+    if (state.page > 1) { state.page--; state.focusIdx = 0; renderShelf(); }
+  } else if (key === 'tab') {
+    setTab(state.tab === 'airconsole' ? 'waterconsole' : 'airconsole');
+  } else if (key === 'up' || key === 'down') {
+    if (state.tab === 'airconsole') {
+      const cats = ['all', ...['coop', 'pvp', 'card', 'sport'].filter((c) => state.games.some((g) => g.category === c))];
+      const i = cats.indexOf(state.category);
+      const next = key === 'up' ? (i - 1 + cats.length) % cats.length : (i + 1) % cats.length;
+      state.category = cats[next];
+      state.page = 1;
+      state.focusIdx = 0;
+      renderCats();
+      renderShelf();
+    } else {
+      setTab('airconsole');
+    }
+  } else if (key === 'ok') {
+    activateFocused();
+  } else if (key === 'back') {
+    if (state.tab === 'waterconsole') setTab('airconsole');
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); handleNav('right'); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); handleNav('left'); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); handleNav('up'); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); handleNav('down'); }
+  else if (e.key === 'Enter' || e.key === ' ') {
+    if ($('pairDialog').open || $('addGameSheet').open) return;
+    e.preventDefault();
+    handleNav('ok');
+  } else if (e.key === 'Escape') {
+    if (state.playing) { e.preventDefault(); exitGame(); }
+  }
+});
+
+$('tabAir').onclick = () => setTab('airconsole');
+$('tabWater').onclick = () => setTab('waterconsole');
+$('prevPageBtn').onclick = () => handleNav('prev_page');
+$('nextPageBtn').onclick = () => handleNav('next_page');
+$('heroPlayBtn').onclick = activateFocused;
+$('pairBtn').onclick = () => openPairModal(null);
+$('playerPairBtn').onclick = () => openPairModal(null);
+$('pairCloseBtn').onclick = () => { state.pendingGame = null; $('pairDialog').close(); };
+$('pairDialog').addEventListener('click', (e) => { if (e.target === $('pairDialog')) { state.pendingGame = null; $('pairDialog').close(); } });
+$('pairLocalPadBtn').onclick = () => { $('pairDialog').close(); togglePad(true); };
+$('pairCopyBtn').onclick = () => copyText(controllerUrl);
+$('pairForcePlayBtn').onclick = () => {
+  const g = state.pendingGame;
+  state.pendingGame = null;
+  $('pairDialog').close();
+  if (g) launchGame(g, true);
+};
+
+$('padBtn').onclick = () => togglePad();
+$('playerPadBtn').onclick = () => togglePad();
+$('padPopBtn').onclick = openPadWindow;
+$('padClose').onclick = () => togglePad(false);
+$('backBtn').onclick = exitGame;
+$('popBtn').onclick = openGameWindow;
+$('hostReturnBtn').onclick = closeHostWindow;
+$('barBtn').onclick = () => $('player').classList.add('bar-hidden');
+$('barPeek').onclick = () => $('player').classList.remove('bar-hidden');
+
+$('fsBtn').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || (() => Promise.reject())).call(document.documentElement).catch(() => {});
+};
+document.addEventListener('fullscreenchange', () => {
+  $('fsIcon').innerHTML = document.fullscreenElement
+    ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3m8 0v-3a2 2 0 0 1 2-2h3"/>'
+    : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/>';
+});
+
+function saveAddedGame(andPlay) {
+  const parsed = parseGameInput($('addGameUrl').value);
+  if (!parsed) { $('addGameError').hidden = false; $('addGameError').textContent = 'Введите ссылку на игру или ID'; return; }
+  if (parsed.error) { $('addGameError').hidden = false; $('addGameError').textContent = parsed.error; return; }
+  const customName = $('addGameName').value.trim();
+  const entry = { ...parsed.game, name: customName || parsed.game.name, category: parsed.game.category || 'custom', _custom: true };
+  state.customGames = [entry, ...state.customGames.filter((g) => g.screen !== entry.screen)];
+  saveCustomGames(state.customGames);
+  $('addGameSheet').close();
+  setTab('waterconsole');
+  state.focusIdx = 1;
+  renderShelf();
+  snack('Игра «' + entry.name + '» добавлена');
+  if (andPlay) launchGame(entry);
+}
+
+$('addGameCancel').onclick = () => $('addGameSheet').close();
+$('addGameSheet').addEventListener('click', (e) => { if (e.target === $('addGameSheet')) $('addGameSheet').close(); });
+$('addGameForm').addEventListener('submit', (e) => { e.preventDefault(); saveAddedGame(false); });
+$('addAndPlayBtn').onclick = () => saveAddedGame(true);
+
+async function initData() {
+  try {
+    const res = await fetch(base + 'api/local-games', { headers: { accept: 'application/json' } });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.games)) state.localGames = data.games;
+    }
+  } catch {}
+  try {
+    const res = await fetch(base + 'api/games', { headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    if (Array.isArray(data.games)) state.games = data.games;
+  } catch {
+    setTab('waterconsole');
+  }
+  renderCats();
+  renderShelf();
+  if (!state.initialPairShown && activeControllerCount() === 0) {
+    state.initialPairShown = true;
+    openPairModal(null);
+  }
+}
+
+connectSignal();
+initData();
+</script>
+</body>
+</html>

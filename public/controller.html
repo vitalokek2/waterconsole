@@ -200,6 +200,102 @@
     transform: translateX(-50%);
   }
   .game-banner .dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--error); }
+  .remote-view {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .remote-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .remote-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: var(--surface-container);
+    font-size: 12px;
+    color: var(--on-surface-variant);
+  }
+  .remote-pill b { color: var(--primary); letter-spacing: 0.12em; }
+  .remote-room-btn {
+    padding: 7px 12px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--on-surface-variant);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .remote-now {
+    padding: 14px 16px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 20px;
+    background: var(--surface-container-low);
+  }
+  .remote-now span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--on-surface-variant); }
+  .remote-now strong { display: block; margin-top: 4px; font-size: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .remote-pad {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    margin: auto 0;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 66px);
+    grid-template-rows: repeat(3, 66px);
+    gap: 8px;
+  }
+  .rbtn {
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--outline);
+    border-radius: 20px;
+    background: var(--surface-container);
+    color: var(--on-surface);
+    font: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rbtn:active { transform: scale(0.94); background: var(--surface-container-high); border-color: var(--primary); }
+  .dpad .up { grid-column: 2; grid-row: 1; }
+  .dpad .left { grid-column: 1; grid-row: 2; }
+  .dpad .center { grid-column: 2; grid-row: 2; border-radius: 50%; background: var(--surface-container-low); border-color: var(--outline-variant); font-size: 12px; color: var(--on-surface-variant); }
+  .dpad .right { grid-column: 3; grid-row: 2; }
+  .dpad .down { grid-column: 2; grid-row: 3; }
+  .remote-ab {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 12px;
+    width: min(100%, 340px);
+  }
+  .rbtn.b-btn { height: 60px; border-radius: 999px; font-size: 15px; color: var(--on-surface-variant); }
+  .rbtn.a-btn { height: 60px; border-radius: 999px; border-color: transparent; background: var(--primary); color: var(--on-primary); font-size: 16px; }
+  .rbtn.a-btn:active { background: #bde8ff; }
+  .remote-meta-btns {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .rbtn.mini { height: 38px; padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--on-surface-variant); }
   @media (max-width: 380px) {
     .card { padding: 22px 18px; }
     h1 { font-size: 22px; }
@@ -250,6 +346,35 @@
   </div>
 </main>
 
+<main class="remote-view" id="remoteView" hidden aria-label="Пульт консоли">
+  <div class="remote-head">
+    <div class="remote-pill"><b id="remoteCode">-----</b><span>·</span><span id="remotePlayer">Игрок</span></div>
+    <button class="remote-room-btn" id="remoteRoomBtn" type="button">Другая комната</button>
+  </div>
+  <div class="remote-now">
+    <span id="remoteTabLabel">Консоль · AirConsole</span>
+    <strong id="remoteFocusTitle">Выберите игру</strong>
+  </div>
+  <div class="remote-pad">
+    <div class="dpad" role="group" aria-label="Крестовина">
+      <button class="rbtn up" type="button" data-nav="up" aria-label="Вверх">▲</button>
+      <button class="rbtn left" type="button" data-nav="left" aria-label="Влево">◀</button>
+      <button class="rbtn center" type="button" data-nav="ok" aria-label="Ок">OK</button>
+      <button class="rbtn right" type="button" data-nav="right" aria-label="Вправо">▶</button>
+      <button class="rbtn down" type="button" data-nav="down" aria-label="Вниз">▼</button>
+    </div>
+    <div class="remote-meta-btns">
+      <button class="rbtn mini" type="button" data-nav="prev_page">← Стр.</button>
+      <button class="rbtn mini" type="button" data-nav="tab">Вкладка</button>
+      <button class="rbtn mini" type="button" data-nav="next_page">Стр. →</button>
+    </div>
+  </div>
+  <div class="remote-ab">
+    <button class="rbtn b-btn" type="button" data-nav="back">B · Назад</button>
+    <button class="rbtn a-btn" type="button" data-nav="ok">A · Играть</button>
+  </div>
+</main>
+
 <section class="game" id="gameView" hidden aria-label="Игра">
   <iframe id="frame" title="Игра AirConsole" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
   <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span>Загрузка контроллера…</span></div>
@@ -260,7 +385,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/[^/]*$/, '');
-const state = { code: '', ws: null, pc: null, ch: null, session: null, retry: 0, outbox: [], loadingTimer: null, reconnectTimer: null, waitTimer: null };
+const state = { code: '', ws: null, pc: null, ch: null, session: null, deviceId: null, consoleMode: false, retry: 0, outbox: [], loadingTimer: null, reconnectTimer: null, waitTimer: null };
 
 function normalizeCode(value) {
   return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -288,6 +413,7 @@ function toControllerUrl(url) {
 function setButtonForm(show) {
   $('joinView').hidden = !show;
   $('waitView').hidden = show;
+  $('remoteView').hidden = true;
   $('gameView').hidden = true;
 }
 
@@ -309,9 +435,21 @@ function renderQr() {
   $('waitQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
 }
 
+function showRemote(info) {
+  $('joinView').hidden = true;
+  $('waitView').hidden = true;
+  $('gameView').hidden = true;
+  $('remoteView').hidden = false;
+  $('remoteCode').textContent = state.code;
+  $('remotePlayer').textContent = state.deviceId ? 'Игрок ' + state.deviceId : 'Пульт';
+  if (info && info.tabLabel) $('remoteTabLabel').textContent = 'Консоль · ' + info.tabLabel;
+  if (info && info.focusTitle) $('remoteFocusTitle').textContent = info.focusTitle;
+}
+
 function showWait(title, text, conn, kind) {
   $('joinView').hidden = true;
   $('waitView').hidden = false;
+  $('remoteView').hidden = true;
   $('gameView').hidden = true;
   $('waitCode').textContent = state.code;
   $('waitTitle').textContent = title;
@@ -332,6 +470,7 @@ function showGame(session) {
   }
   $('joinView').hidden = true;
   $('waitView').hidden = true;
+  $('remoteView').hidden = true;
   $('gameView').hidden = false;
   $('gameBanner').hidden = true;
   if ($('frame').dataset.src !== src) {
@@ -487,8 +626,18 @@ function onDevice(m) {
   }
   if (m.action === 'lobby') {
     clearTimeout(state.waitTimer);
+    if (m.deviceId) state.deviceId = m.deviceId;
     hideGame();
-    showWait('Подключено', 'Ждём, пока игра начнётся на большом экране…', 'Подключено к экрану', 'good');
+    if (m.mode === 'console' || state.consoleMode) {
+      state.consoleMode = true;
+      showRemote(m);
+    } else {
+      showWait('Подключено', 'Ждём, пока игра начнётся на большом экране…', 'Подключено к экрану', 'good');
+    }
+    return;
+  }
+  if (m.action === 'console_state') {
+    if (state.consoleMode && $('gameView').hidden) showRemote(m);
     return;
   }
   if (!state.session) return;
@@ -565,6 +714,18 @@ $('joinForm').addEventListener('submit', (e) => {
   $('joinError').hidden = true;
   connect();
 });
+
+function sendConsoleNav(key) {
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+  const payload = { type: 'ac', action: 'console_nav', key, from: state.deviceId };
+  if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify(payload));
+  else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: payload }));
+}
+
+document.querySelectorAll('#remoteView [data-nav]').forEach((btn) => {
+  btn.addEventListener('click', () => sendConsoleNav(btn.dataset.nav));
+});
+$('remoteRoomBtn').onclick = () => $('changeRoom').click();
 
 $('changeRoom').onclick = () => {
   const url = new URL(location.href);
