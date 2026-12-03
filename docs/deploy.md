@@ -4,9 +4,11 @@
 
 - Project directory: `/root/waterconsole`
 - Public URL: `https://vi2.hs.vc/abcd/waterconsole/`
+- Admin panel: `https://vi2.hs.vc/abcd/waterconsole/admin`
 - WebSocket signaling: `wss://vi2.hs.vc/abcd/waterconsole/signal`
 - Node.js process listens on `127.0.0.1:4872` (`WATERCONSOLE_PORT=4872` or `PORT`).
-- Single runtime dependency: `ws` (ESM, Node.js).
+- Runtime deps: `ws`. Built-in `node:sqlite` used for instance data.
+- Instance data: `/root/waterconsole/data/` (gitignored) — `waterconsole.db`, `config.json`, `admin.json`. Admin password is generated on first start and printed to service logs; also stored in `data/admin.json`.
 
 ## Systemd Unit
 
@@ -65,7 +67,7 @@ location /abcd/waterconsole/ {
 ## Updating
 
 - Edits under `public/` (`screen.html`, `console.html`, `controller.html`, `game.html`, `docs.html`, `turbowarp/`, `games/`) take effect immediately — `server.mjs` reads files from disk per request.
-- Edits to `server.mjs` require restarting the systemd service:
+- Edits to `server.mjs`, `store.mjs`, or `wac.mjs` require restarting the systemd service:
 
 ```bash
 cd /root/waterconsole

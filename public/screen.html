@@ -1102,7 +1102,7 @@ function saveCustomGames(list) {
     localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(list.map(({ _custom, ...rest }) => rest)));
   } catch {}
 }
-const state = { games: [], localGames: [], customGames: loadCustomGames(), catalogError: false, tab: 'airconsole', page: 1, category: 'all', query: '', playing: null, ws: null, pingTimer: null, nextDeviceId: 1, gameLocation: null, loadTimer: null, direct: null, host: null, hostTimer: null, padWin: null, padTimer: null };
+const state = { games: [], localGames: [], customGames: loadCustomGames(), catalogError: false, tab: 'airconsole', page: 1, category: 'all', query: '', playing: null, ws: null, pingTimer: null, nextDeviceId: 1, gameLocation: null, loadTimer: null, direct: null, host: null, hostTimer: null, padWin: null, padTimer: null, cfg: { features: {} } };
 let snackTimer;
 
 const post = (m) => {
@@ -1356,10 +1356,15 @@ async function connectPeer(id, meta) {
   const existing = peers.get(id);
   const initNick = meta && typeof meta.nickname === 'string' ? meta.nickname.trim().slice(0, 24) : '';
   if (existing) {
+    const initUid = meta && typeof meta.uid === 'string' ? meta.uid.trim().slice(0, 64) : '';
+    if (initUid) existing.uid = initUid;
     if (existing.deviceId !== null && devices[existing.deviceId]) {
       const devId = existing.deviceId;
-      if (initNick && devices[devId].nickname !== initNick) {
-        devices[devId] = { ...devices[devId], nickname: initNick };
+      const patch = {};
+      if (initNick && devices[devId].nickname !== initNick) patch.nickname = initNick;
+      if (initUid && devices[devId].uid !== initUid) patch.uid = initUid;
+      if (Object.keys(patch).length) {
+        devices[devId] = { ...devices[devId], ...patch };
         broadcast({ action: 'update', device_id: devId, device_data: { ...devices[devId], _is_profile_update: true } });
       }
       sendToPeer(existing, id, state.playing ? sessionFor(devId) : { type: 'ac', action: 'lobby', deviceId: devId, code });
@@ -1371,14 +1376,16 @@ async function connectPeer(id, meta) {
     return;
   }
 
-  const peer = { pc: null, ch: null, deviceId: null, activate: null };
+  const initUid = meta && typeof meta.uid === 'string' ? meta.uid.trim().slice(0, 64) : '';
+  const peer = { pc: null, ch: null, deviceId: null, activate: null, uid: initUid };
   peers.set(id, peer);
   const activate = () => {
     if (peer.deviceId !== null || !peers.has(id)) return;
     const devId = state.nextDeviceId++;
     peer.deviceId = devId;
+    const uid = peer.uid || ('guest-' + devId);
     devices[devId] = {
-      location: state.playing ? controllerLocation(state.playing.screen) : '', custom: {}, uid: 'guest-' + devId,
+      location: state.playing ? controllerLocation(state.playing.screen) : '', custom: {}, uid,
       nickname: initNick || (t('player_word') + ' ' + devId), language: getLang(), auth: false, premium: false,
       client: { app: 'browser', version: 1 },
     };
@@ -1615,11 +1622,45 @@ function onSet(d) {
     broadcast({ action: 'update', device_id: 0, device_data: { ...devices[0], _is_players_update: true } });
   } else if (k === 'vibrate') sendPeers({ type: 'ac', action: 'vibrate', time: v });
   else if (k === 'home' && typeof v === 'string' && v) sendPeers({ type: 'ac', action: 'navigate', url: v });
-  else if (k === 'persistentrequest') post({ action: 'persistentrequest', data: {} });
-  else if (k === 'persistentstore') post({ action: 'persistentstore', uid: v && v.uid });
-  else if (k === 'highscores') post({ action: 'highscores', highscores: [] });
-  else if (k === 'highscore') post({ action: 'highscore', highscore: null });
-  else if (k === 'ad') post({ action: 'ad', complete: false });
+  else if (k === 'persistentrequest') {
+    const gameId = state.playing?.id || '';
+    const uids = Array.isArray(v?.uids) ? v.uids : [];
+    if (!state.cfg?.features?.persistentData || !gameId || !uids.length) {
+      post({ action: 'persistentrequest', data: {} });
+    } else {
+      Promise.all(uids.map((uid) => fetch(base + 'api/persist?gameId=' + encodeURIComponent(gameId) + '&uid=' + encodeURIComponent(uid))
+        .then((r) => r.ok ? r.json() : { data: {} }).then((r) => [uid, r.data || {}]).catch(() => [uid, {}])))
+        .then((pairs) => post({ action: 'persistentrequest', data: Object.fromEntries(pairs) }))
+        .catch(() => post({ action: 'persistentrequest', data: {} }));
+    }
+  } else if (k === 'persistentstore') {
+    const gameId = state.playing?.id || '';
+    if (!state.cfg?.features?.persistentData || !gameId || !v?.uid || !v?.key) {
+      post({ action: 'persistentstore', uid: v && v.uid });
+    } else {
+      fetch(base + 'api/persist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gameId, uid: v.uid, key: v.key, value: v.value }) })
+        .catch(() => {}).finally(() => post({ action: 'persistentstore', uid: v.uid }));
+    }
+  } else if (k === 'highscores') {
+    const gameId = state.playing?.id || '';
+    if (!state.cfg?.features?.highScores || !gameId) { post({ action: 'highscores', highscores: [] }); }
+    else {
+      const q = new URLSearchParams({ gameId, level: String(v?.level_name || ''), version: String(v?.level_version || '') });
+      fetch(base + 'api/highscores?' + q).then((r) => r.ok ? r.json() : { scores: [] }).then((r) => {
+        const scores = (r.scores || []).map((s) => ({ level_name: s.level, level_version: s.version, score: s.score, uids: [s.uid], ranks: { world: 0 }, data: s.data, score_string: String(s.score), nicknames: [] }));
+        post({ action: 'highscores', highscores: scores });
+      }).catch(() => post({ action: 'highscores', highscores: [] }));
+    }
+  } else if (k === 'highscore') {
+    const gameId = state.playing?.id || '';
+    const uid = Array.isArray(v?.uid) ? v.uid[0] : v?.uid;
+    if (!state.cfg?.features?.highScores || !gameId || !uid) { post({ action: 'highscore', highscore: null }); }
+    else {
+      fetch(base + 'api/highscores', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gameId, uid, level: v?.level_name || '', version: v?.level_version || '', score: v?.score || 0, data: v?.data }) })
+        .then(() => post({ action: 'highscore', highscore: { level_name: v?.level_name, level_version: v?.level_version, score: v?.score, uids: [uid], ranks: { world: 0 }, data: v?.data, score_string: v?.score_string || String(v?.score), nicknames: [] } }))
+        .catch(() => post({ action: 'highscore', highscore: null }));
+    }
+  } else if (k === 'ad') post({ action: 'ad', complete: false });
 }
 
 function resetDevicesState(locationUrl) {
@@ -2151,6 +2192,13 @@ function renderCatalogError() {
   $('empty').append(title, sub, retry);
 }
 
+async function loadConfig() {
+  try {
+    const res = await fetch(base + 'api/config', { headers: { accept: 'application/json' } });
+    if (res.ok) state.cfg = await res.json();
+  } catch {}
+}
+
 async function loadCatalog() {
   try {
     const res = await fetch(base + 'api/games', { headers: { accept: 'application/json' } });
@@ -2189,7 +2237,7 @@ mountSelect($('langSelect'), () => {
 });
 connectSignal();
 loadLocalGames();
-loadCatalog();
+loadConfig().then(() => loadCatalog());
 </script>
 </body>
 </html>

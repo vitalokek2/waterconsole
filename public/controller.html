@@ -496,8 +496,20 @@ function getClientId() {
     return 'c' + Math.random().toString(36).slice(2, 12);
   }
 }
+function getUid() {
+  try {
+    let uid = localStorage.getItem('waterconsole.uid') || '';
+    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(uid)) {
+      uid = 'u' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join(''));
+      localStorage.setItem('waterconsole.uid', uid);
+    }
+    return uid;
+  } catch {
+    return 'u' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+}
 const state = {
-  code: '', clientId: getClientId(), nickname: loadNick(),
+  code: '', clientId: getClientId(), uid: getUid(), nickname: loadNick(),
   ws: null, pc: null, ch: null, session: null, deviceId: null,
   consoleMode: false, frameReady: false, outbox: [],
   loadingTimer: null, reconnectTimer: null, waitTimer: null, pingTimer: null, bannerTimer: null,
@@ -699,7 +711,7 @@ function connect(preserveSession = false) {
     if (state.ws !== ws) return;
     ws.send(JSON.stringify({
       type: 'hello', role: 'controller', code: state.code,
-      clientId: state.clientId, nickname: state.nickname || undefined,
+      clientId: state.clientId, uid: state.uid, nickname: state.nickname || undefined,
     }));
     $('connText').textContent = t('ctrl_waiting_screen');
     clearInterval(state.pingTimer);

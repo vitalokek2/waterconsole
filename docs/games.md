@@ -43,9 +43,9 @@ The lobby (`screen.html` and `console.html`) splits games into two tabs:
 - `http://` is upgraded to `https://` (except `localhost` and `127.0.0.1`).
 - Direct URLs in `/p?g=https://...` still launch even if `/api/games` is unavailable.
 
-## `.wac` Single-File Game Packages
+## `.wac` / `.zip` Single-File Game Packages
 
-WaterConsole supports `.wac` packages (standard ZIP archives stored under `public/games/<slug>.wac` or uploaded directly via the **`+` → Upload `.wac file`** button). Everything lives in one file:
+WaterConsole supports `.wac` packages (standard ZIP archives; `.zip` is also accepted). Store under `public/games/<slug>.wac` or upload via the **`+` → Upload** button. Everything lives in one file:
 
 - `screen.html` (required) — screen entry point
 - `controller.html` (required) — controller entry point

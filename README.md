@@ -47,6 +47,14 @@ Build custom screen & controller games in TurboWarp using the unsandboxed extens
 - `public/turbowarp/` — unsandboxed TurboWarp extension and guide.
 - `public/airconsole.js` — SDK 1.9.0 copy used by the bundled demo game.
 
+## Admin, saves, accounts
+
+- Admin panel: `/admin`. Password generated on first start and printed to logs; stored in `data/admin.json` (gitignored).
+- Feature flags in `data/config.json`: `persistentData`, `highScores`, `accounts`, `stableGuestUid`, `deviceMotion`, `playerSilencing`, `externalUrls`, `rateLimit`; `ads` always off.
+- Persistent data/high scores stored in `data/waterconsole.db` (SQLite, no extra deps) per `gameId + uid`.
+- Controllers get a stable guest `uid` in `localStorage` and send it in hello; screen uses it for saves.
+- Optional instance accounts: `/api/auth/register|login|logout|me` (cookie session, scrypt password hash).
+
 ## Limits
 
 - Multiple controllers per room are supported; device IDs are assigned on join and freed on leave.

@@ -6,3 +6,6 @@ node_modules/
 public/games/*
 !public/games/color-rush.wac
 
+
+# instance data (db, config, admin)
+/data/

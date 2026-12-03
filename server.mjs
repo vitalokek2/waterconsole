@@ -2,14 +2,71 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import { WebSocketServer } from 'ws';
 import { buildWacMeta, loadWac, parseZip } from './wac.mjs';
+import {
+  loadConfig, saveConfig, getPublicConfig, ensureAdmin, verifyAdminPassword, setAdminPassword,
+  createSession, getSession, deleteSession, createUser, authUser, getUserById, linkGuestUid,
+  persistGet, persistSet, addHighScore, getHighScores, stats,
+} from './store.mjs';
 
 const baseDir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(baseDir, 'public');
 const docsRoot = path.join(baseDir, 'docs');
 const catalogUrl = process.env.CATALOG_URL || 'https://www.airconsole.com/games';
 const catalog = { at: 0, games: [], inflight: null };
+let cfg = loadConfig();
+ensureAdmin();
+
+function readCookies(req) {
+  const out = {};
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+function cookie(name, value, opts = {}) {
+  const parts = [`${name}=${encodeURIComponent(value)}`];
+  parts.push('Path=/');
+  parts.push('HttpOnly');
+  parts.push('SameSite=Lax');
+  if (opts.maxAge !== undefined) parts.push(`Max-Age=${opts.maxAge}`);
+  if (opts.secure) parts.push('Secure');
+  if (opts.clear) parts.push('Max-Age=0');
+  return parts.join('; ');
+}
+async function readBody(req, limit = 256 * 1024) {
+  const chunks = []; let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > limit) throw new Error('too_large');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+async function readJson(req, limit) {
+  const buf = await readBody(req, limit);
+  if (!buf.length) return {};
+  return JSON.parse(buf.toString('utf8'));
+}
+function json(res, status, data, extraHeaders = {}) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extraHeaders });
+  res.end(JSON.stringify(data));
+}
+function adminSession(req) {
+  const tok = readCookies(req).wc_admin;
+  const s = getSession(tok);
+  return s && s.kind === 'admin' ? s : null;
+}
+function userSession(req) {
+  const tok = readCookies(req).wc_user;
+  const s = getSession(tok);
+  if (!s || s.kind !== 'user') return null;
+  const user = getUserById(s.user_id);
+  return user ? { ...s, user } : null;
+}
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -112,8 +169,8 @@ async function localGames() {
   try {
     const entries = await fs.readdir(gamesDir, { withFileTypes: true });
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-      if (!entry.isFile() || !entry.name.endsWith('.wac')) continue;
-      const slug = entry.name.slice(0, -4);
+      if (!entry.isFile() || !/\.(wac|zip)$/i.test(entry.name)) continue;
+      const slug = entry.name.replace(/\.(wac|zip)$/i, '');
       if (!/^[a-z0-9_-]+$/i.test(slug)) continue;
       try {
         const wac = await loadWac(path.join(gamesDir, entry.name), slug);
@@ -127,6 +184,134 @@ async function localGames() {
 export function createServer() {
   const server = http.createServer(async (req, res) => {
     let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    const reqUrl = new URL(req.url, 'http://localhost');
+    const secure = req.headers['x-forwarded-proto'] === 'https' || req.socket.encrypted;
+
+    // --- public config ---
+    if (pathname === '/api/config' && req.method === 'GET') {
+      return json(res, 200, getPublicConfig(cfg));
+    }
+
+    // --- admin ---
+    if (pathname === '/api/admin/login' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        if (!verifyAdminPassword(body.password || '')) return json(res, 401, { error: 'bad_password' });
+        const s = createSession('admin', null, 7 * 24 * 3600 * 1000);
+        res.setHeader('Set-Cookie', cookie('wc_admin', s.token, { maxAge: 7 * 24 * 3600, secure }));
+        return json(res, 200, { ok: true });
+      } catch { return json(res, 400, { error: 'bad_request' }); }
+    }
+    if (pathname === '/api/admin/logout' && req.method === 'POST') {
+      const c = readCookies(req).wc_admin; deleteSession(c);
+      res.setHeader('Set-Cookie', cookie('wc_admin', '', { clear: true, secure }));
+      return json(res, 200, { ok: true });
+    }
+    if (pathname === '/api/admin/me' && req.method === 'GET') {
+      return json(res, 200, { admin: !!adminSession(req) });
+    }
+    if (pathname === '/api/admin/config' && req.method === 'GET') {
+      if (!adminSession(req)) return json(res, 401, { error: 'unauthorized' });
+      return json(res, 200, { config: cfg, stats: stats() });
+    }
+    if (pathname === '/api/admin/config' && req.method === 'POST') {
+      if (!adminSession(req)) return json(res, 401, { error: 'unauthorized' });
+      try {
+        const body = await readJson(req);
+        cfg = saveConfig({ features: { ...cfg.features, ...(body.features || {}) }, limits: { ...cfg.limits, ...(body.limits || {}) } });
+        return json(res, 200, { config: cfg });
+      } catch { return json(res, 400, { error: 'bad_request' }); }
+    }
+    if (pathname === '/api/admin/password' && req.method === 'POST') {
+      if (!adminSession(req)) return json(res, 401, { error: 'unauthorized' });
+      try {
+        const body = await readJson(req);
+        const pw = String(body.password || '');
+        if (pw.length < 8) return json(res, 400, { error: 'password_too_short' });
+        setAdminPassword(pw);
+        return json(res, 200, { ok: true });
+      } catch { return json(res, 400, { error: 'bad_request' }); }
+    }
+
+    // --- user accounts ---
+    if (pathname === '/api/auth/register' && req.method === 'POST') {
+      if (!cfg.features.accounts) return json(res, 403, { error: 'accounts_disabled' });
+      try {
+        const body = await readJson(req);
+        const user = createUser(body.username, body.password);
+        const s = createSession('user', user.id, 30 * 24 * 3600 * 1000);
+        res.setHeader('Set-Cookie', cookie('wc_user', s.token, { maxAge: 30 * 24 * 3600, secure }));
+        return json(res, 200, { user });
+      } catch (e) { return json(res, 400, { error: e.message || 'bad_request' }); }
+    }
+    if (pathname === '/api/auth/login' && req.method === 'POST') {
+      if (!cfg.features.accounts) return json(res, 403, { error: 'accounts_disabled' });
+      try {
+        const body = await readJson(req);
+        const user = authUser(body.username, body.password);
+        if (!user) return json(res, 401, { error: 'bad_credentials' });
+        const s = createSession('user', user.id, 30 * 24 * 3600 * 1000);
+        res.setHeader('Set-Cookie', cookie('wc_user', s.token, { maxAge: 30 * 24 * 3600, secure }));
+        return json(res, 200, { user });
+      } catch { return json(res, 400, { error: 'bad_request' }); }
+    }
+    if (pathname === '/api/auth/logout' && req.method === 'POST') {
+      deleteSession(readCookies(req).wc_user);
+      res.setHeader('Set-Cookie', cookie('wc_user', '', { clear: true, secure }));
+      return json(res, 200, { ok: true });
+    }
+    if (pathname === '/api/auth/me' && req.method === 'GET') {
+      const s = userSession(req);
+      return json(res, 200, { user: s ? s.user : null });
+    }
+    if (pathname === '/api/auth/link-guest' && req.method === 'POST') {
+      if (!cfg.features.accounts) return json(res, 403, { error: 'accounts_disabled' });
+      const s = userSession(req);
+      if (!s) return json(res, 401, { error: 'unauthorized' });
+      try {
+        const body = await readJson(req);
+        if (body.guestUid) linkGuestUid(s.user.id, body.guestUid, body.gameId || '');
+        return json(res, 200, { ok: true });
+      } catch { return json(res, 400, { error: 'bad_request' }); }
+    }
+
+    // --- persistence ---
+    if (pathname === '/api/persist' && req.method === 'GET') {
+      if (!cfg.features.persistentData) return json(res, 403, { error: 'disabled' });
+      const gameId = String(reqUrl.searchParams.get('gameId') || '');
+      const uid = String(reqUrl.searchParams.get('uid') || '');
+      const keys = reqUrl.searchParams.getAll('key');
+      if (!gameId || !uid) return json(res, 400, { error: 'missing_params' });
+      return json(res, 200, { data: persistGet(gameId, uid, keys.length ? keys : null) });
+    }
+    if (pathname === '/api/persist' && req.method === 'POST') {
+      if (!cfg.features.persistentData) return json(res, 403, { error: 'disabled' });
+      try {
+        const body = await readJson(req, 512 * 1024);
+        const { gameId, uid, key, value } = body || {};
+        if (!gameId || !uid || !key) return json(res, 400, { error: 'missing_params' });
+        persistSet(gameId, uid, key, value, cfg.limits.persistBytesPerUidGame);
+        return json(res, 200, { ok: true });
+      } catch (e) { return json(res, 400, { error: e.message || 'bad_request' }); }
+    }
+
+    // --- high scores ---
+    if (pathname === '/api/highscores' && req.method === 'GET') {
+      if (!cfg.features.highScores) return json(res, 403, { error: 'disabled' });
+      const gameId = String(reqUrl.searchParams.get('gameId') || '');
+      if (!gameId) return json(res, 400, { error: 'missing_params' });
+      return json(res, 200, { scores: getHighScores({ gameId, level: reqUrl.searchParams.get('level') || '', version: reqUrl.searchParams.get('version') || '', limit: reqUrl.searchParams.get('limit') || 20 }) });
+    }
+    if (pathname === '/api/highscores' && req.method === 'POST') {
+      if (!cfg.features.highScores) return json(res, 403, { error: 'disabled' });
+      try {
+        const body = await readJson(req);
+        if (!body.gameId || !body.uid) return json(res, 400, { error: 'missing_params' });
+        addHighScore(body);
+        return json(res, 200, { ok: true });
+      } catch { return json(res, 400, { error: 'bad_request' }); }
+    }
+
     if (pathname === '/api/games') {
       try {
         const data = await games();
@@ -155,6 +340,7 @@ export function createServer() {
       return;
     }
     if (pathname === '/api/wac' && req.method === 'POST') {
+      if (!cfg.features.wacUpload && !adminSession(req)) return json(res, 403, { error: 'wac_upload_disabled' });
       try {
         const maxBytes = 50 * 1024 * 1024;
         const chunks = [];
@@ -169,7 +355,7 @@ export function createServer() {
         }
         const buf = Buffer.concat(chunks);
         const reqUrl = new URL(req.url, 'http://localhost');
-        const rawName = (reqUrl.searchParams.get('name') || 'game').replace(/\.wac$/i, '');
+        const rawName = (reqUrl.searchParams.get('name') || 'game').replace(/\.(wac|zip)$/i, '');
         const slug = rawName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || ('game-' + Date.now());
         const entries = parseZip(buf);
         const meta = buildWacMeta(slug, entries);
@@ -193,7 +379,9 @@ export function createServer() {
         return;
       }
       try {
-        const wac = await loadWac(path.join(root, 'games', slug + '.wac'), slug);
+        let wac;
+        try { wac = await loadWac(path.join(root, 'games', slug + '.wac'), slug); }
+        catch { wac = await loadWac(path.join(root, 'games', slug + '.zip'), slug); }
         const body = wac.entries.get(rel);
         if (!body) { res.writeHead(404).end('not found'); return; }
         res.writeHead(200, {
@@ -225,6 +413,7 @@ export function createServer() {
     if (pathname === '/') pathname = '/screen.html';
     else if (pathname === '/p' || pathname === '/g') pathname = '/screen.html'; // short game link: /p?g=<id>
     else if (pathname === '/console' || pathname === '/tv') pathname = '/console.html';
+    else if (pathname === '/admin') pathname = '/admin.html';
     else if (pathname.endsWith('/')) pathname += 'index.html';
     const file = path.resolve(root, '.' + pathname);
     if (!file.startsWith(root + path.sep)) {
@@ -336,8 +525,14 @@ export function createServer() {
       role = null;
     };
 
+    ws._msgN = 0; ws._msgT = Date.now();
     ws.on('message', (raw) => {
       ws.isAlive = true;
+      if (cfg.features.rateLimit) {
+        const now = Date.now();
+        if (now - ws._msgT > 1000) { ws._msgT = now; ws._msgN = 0; }
+        if (++ws._msgN > 120) return;
+      }
       let m;
       try { m = JSON.parse(raw); } catch { return; }
       if (!m || typeof m !== 'object') return;
@@ -372,6 +567,8 @@ export function createServer() {
           const rawCid = typeof m.clientId === 'string' ? m.clientId.trim() : '';
           const cid = /^[a-z0-9_-]{4,32}$/i.test(rawCid) ? rawCid : '';
           const nick = typeof m.nickname === 'string' ? m.nickname.trim().slice(0, 24) : '';
+          const rawUid = typeof m.uid === 'string' ? m.uid.trim().slice(0, 64) : '';
+          const uid = /^[a-zA-Z0-9_-]{4,64}$/.test(rawUid) ? rawUid : '';
           id = cid || Math.random().toString(36).slice(2, 9);
           const existing = room.peers.get(id);
           if (existing) {
@@ -385,15 +582,18 @@ export function createServer() {
             }
             existing.ws = ws;
             if (nick) existing.nickname = nick;
+            if (uid) existing.uid = uid;
             sendJson(room.screen, {
               type: 'peer', id, reconnect: true,
               ...(existing.nickname ? { nickname: existing.nickname } : {}),
+              ...(existing.uid ? { uid: existing.uid } : {}),
             });
           } else {
-            room.peers.set(id, { ws, timer: null, nickname: nick });
+            room.peers.set(id, { ws, timer: null, nickname: nick, uid });
             sendJson(room.screen, {
               type: 'peer', id,
               ...(nick ? { nickname: nick } : {}),
+              ...(uid ? { uid } : {}),
             });
           }
         }

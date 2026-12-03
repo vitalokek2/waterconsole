@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101418">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>WaterConsole — Admin</title>
+<style>
+  :root { color-scheme:dark; --bg:#101418; --card:#1c2228; --card2:#222930; --line:#2a333b; --text:#e2e8ee; --muted:#a9b4bf; --pri:#9dd3ff; --on-pri:#00344f; --bad:#ffb4ab; --ok:#7ddba4; --font:"Roboto Flex","Roboto",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
+  *{box-sizing:border-box} body{margin:0;background:radial-gradient(90% 50% at 78% -8%,rgba(77,163,214,.16),transparent 65%),var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:920px;margin:0 auto;padding:24px 16px 60px}
+  h1{margin:0 0 4px;font-size:28px;font-weight:500} .sub{color:var(--muted);font-size:13px;margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:14px}
+  .card h2{margin:0 0 14px;font-size:16px;font-weight:500}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0;padding-top:0}
+  .label{font-size:14px}.hint{font-size:12px;color:var(--muted);margin-top:2px}
+  input[type=text],input[type=password],input[type=number]{width:100%;height:42px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#171c21;color:var(--text);font:inherit;font-size:14px;outline:0}
+  input:focus{border-color:var(--pri)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--pri);color:var(--on-pri);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--pri)} .btn:disabled{opacity:.5;cursor:default}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .stat{background:var(--card2);border-radius:14px;padding:14px}.stat b{display:block;font-size:24px;font-weight:500;color:var(--pri)}.stat span{font-size:12px;color:var(--muted)}
+  .msg{font-size:13px;margin-top:10px;color:var(--muted)} .msg.err{color:var(--bad)} .msg.ok{color:var(--ok)}
+  .toggle{position:relative;width:48px;height:28px;flex:0 0 auto}
+  .toggle input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .toggle span{position:absolute;inset:0;border-radius:999px;background:#3a444e;transition:.2s}
+  .toggle span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#e2e8ee;transition:.2s}
+  .toggle input:checked+span{background:var(--pri)} .toggle input:checked+span::after{transform:translateX(20px);background:var(--on-pri)}
+  .toggle input:disabled+span{opacity:.45}
+  .login{max-width:420px;margin:60px auto}.login .card{padding:24px}
+  .field{margin-bottom:12px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  code{font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;background:#171c21;padding:2px 6px;border-radius:6px;color:var(--pri)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loginView" class="login" hidden>
+    <div class="card">
+      <h1>Admin</h1>
+      <p class="sub">WaterConsole instance admin panel. Password is in <code>data/admin.json</code> or was printed on first start.</p>
+      <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+      <div class="actions"><button class="btn" id="loginBtn">Log in</button></div>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+  </div>
+
+  <div id="appView" hidden>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px">
+      <div><h1>WaterConsole Admin</h1><p class="sub" style="margin:0">Feature flags, accounts, storage. Ads are always off.</p></div>
+      <button class="btn ghost" id="logoutBtn">Log out</button>
+    </div>
+
+    <div class="card">
+      <h2>Stats</h2>
+      <div class="grid" id="stats"></div>
+    </div>
+
+    <div class="card">
+      <h2>Feature flags</h2>
+      <div id="flags"></div>
+      <div class="actions"><button class="btn" id="saveBtn">Save</button><span class="msg" id="saveMsg"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Limits</h2>
+      <div class="field"><label for="persistLimit">Persistent storage per uid/game (bytes)</label><input id="persistLimit" type="number" min="1024" step="1024"></div>
+      <div class="actions"><button class="btn" id="saveLimitBtn">Save limit</button><span class="msg" id="limitMsg"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Admin password</h2>
+      <div class="field"><label for="newPw">New password (min 8 chars)</label><input id="newPw" type="password" autocomplete="new-password"></div>
+      <div class="actions"><button class="btn" id="pwBtn">Change password</button><span class="msg" id="pwMsg"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const FLAGS = [
+  ['persistentData','Persistent data','Save/load AirConsole persistent data on server (per game + uid).'],
+  ['highScores','High scores','Store and return high scores locally on this instance.'],
+  ['accounts','Accounts','Allow user registration/login. Guest mode still works.'],
+  ['stableGuestUid','Stable guest UID','Controller keeps a stable uid in localStorage for saves.'],
+  ['deviceMotion','Device motion','Allow motion events from controllers (when implemented).'],
+  ['playerSilencing','Player silencing','Silence non-active players during rounds (when implemented).'],
+  ['externalUrls','External URLs','Allow openExternalUrl/navigate to external targets.'],
+  ['rateLimit','Rate limiting','Apply message/rate limits to signaling and actions.'],
+  ['wacUpload','WAC/ZIP upload','Allow uploading .wac/.zip game packages via /api/wac.'],
+  ['ads','Ads','Always off on WaterConsole.'],
+];
+let cfg = null;
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { 'content-type': 'application/json', ...(opts.headers||{}) }, credentials: 'same-origin', ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || 'error'), { data, status: res.status });
+  return data;
+}
+
+function msg(el, text, cls='') { el.className = 'msg ' + cls; el.textContent = text; }
+
+function render() {
+  const stats = cfg.stats || {};
+  $('stats').innerHTML = [
+    ['Users', stats.users ?? 0],
+    ['Persist rows', stats.persistRows ?? 0],
+    ['High scores', stats.scores ?? 0],
+  ].map(([l,v]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  $('flags').innerHTML = FLAGS.map(([k,label,hint]) => {
+    const on = !!(cfg.config.features || {})[k];
+    const disabled = k === 'ads';
+    return `<div class="row"><div><div class="label">${label}</div><div class="hint">${hint}</div></div><label class="toggle"><input type="checkbox" data-k="${k}" ${on?'checked':''} ${disabled?'disabled':''}><span></span></label></div>`;
+  }).join('');
+  $('persistLimit').value = cfg.config.limits?.persistBytesPerUidGame ?? 1048576;
+}
+
+async function load() {
+  try {
+    cfg = await api('/api/admin/config');
+    $('loginView').hidden = true;
+    $('appView').hidden = false;
+    render();
+  } catch (e) {
+    $('loginView').hidden = false;
+    $('appView').hidden = true;
+  }
+}
+
+$('loginBtn').onclick = async () => {
+  msg($('loginMsg'), '...');
+  try {
+    await api('/api/admin/login', { method:'POST', body: JSON.stringify({ password: $('pw').value }) });
+    $('pw').value = '';
+    await load();
+  } catch (e) { msg($('loginMsg'), e.message === 'bad_password' ? 'Wrong password' : 'Login failed', 'err'); }
+};
+$('pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginBtn').click(); });
+
+$('logoutBtn').onclick = async () => { await api('/api/admin/logout', { method:'POST', body:'{}' }); await load(); };
+
+$('saveBtn').onclick = async () => {
+  msg($('saveMsg'), '...');
+  const features = {};
+  $('flags').querySelectorAll('input[data-k]').forEach((i) => { features[i.dataset.k] = i.checked; });
+  features.ads = false;
+  try {
+    const r = await api('/api/admin/config', { method:'POST', body: JSON.stringify({ features }) });
+    cfg.config = r.config; msg($('saveMsg'), 'Saved', 'ok'); render();
+  } catch (e) { msg($('saveMsg'), 'Save failed: ' + e.message, 'err'); }
+};
+
+$('saveLimitBtn').onclick = async () => {
+  msg($('limitMsg'), '...');
+  try {
+    const r = await api('/api/admin/config', { method:'POST', body: JSON.stringify({ limits: { persistBytesPerUidGame: Number($('persistLimit').value) } }) });
+    cfg.config = r.config; msg($('limitMsg'), 'Saved', 'ok');
+  } catch (e) { msg($('limitMsg'), 'Save failed', 'err'); }
+};
+
+$('pwBtn').onclick = async () => {
+  msg($('pwMsg'), '...');
+  try {
+    await api('/api/admin/password', { method:'POST', body: JSON.stringify({ password: $('newPw').value }) });
+    $('newPw').value = ''; msg($('pwMsg'), 'Password changed', 'ok');
+  } catch (e) { msg($('pwMsg'), e.message === 'password_too_short' ? 'Min 8 chars' : 'Failed', 'err'); }
+};
+
+load();
+</script>
+</body>
+</html>
