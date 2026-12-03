@@ -713,7 +713,10 @@ function updatePlayersUi() {
     ids.slice(0, 4).forEach((id) => {
       const b = document.createElement('span');
       b.className = 'p-badge';
-      b.textContent = 'P' + id;
+      const nick = devices[id] && devices[id].nickname;
+      const def = t('player_word') + ' ' + id;
+      b.textContent = nick && nick !== def ? nick : ('P' + id);
+      if (nick) b.title = nick;
       children.push(b);
     });
     if (ids.length > 4) children.push(Object.assign(document.createElement('span'), { textContent: '+' + (ids.length - 4) }));
@@ -862,6 +865,13 @@ function onDevice(peer, m) {
     if (!devices[fromId]) return;
     devices[fromId] = { ...devices[fromId], custom: m.value };
     broadcast({ action: 'update', device_id: fromId, device_data: { ...devices[fromId], _is_custom_update: true } });
+  } else if (m.action === 'set' && m.key === 'nickname') {
+    if (!devices[fromId]) return;
+    const nick = String(m.value || '').trim().slice(0, 24) || (t('player_word') + ' ' + fromId);
+    if (devices[fromId].nickname === nick) return;
+    devices[fromId] = { ...devices[fromId], nickname: nick };
+    broadcast({ action: 'update', device_id: fromId, device_data: { ...devices[fromId], _is_profile_update: true } });
+    updatePlayersUi();
   } else if (m.action === 'motion') post({ action: 'device_motion', data: m.data });
 }
 

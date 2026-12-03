@@ -168,6 +168,51 @@
   .lang-foot { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--on-surface-variant); }
   .lang-foot select { padding: 5px 10px; border: 1px solid var(--outline-variant); border-radius: 999px; background: var(--surface-container-low); color: var(--primary); font: inherit; font-size: 12px; }
   .lang-foot select option { background: var(--surface-container); color: var(--on-surface); }
+  .settings-fab {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid rgba(58, 68, 78, 0.55);
+    border-radius: 50%;
+    background: rgba(23, 28, 33, 0.72);
+    color: var(--on-surface-variant);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  .settings-fab:hover { color: var(--on-surface); background: var(--surface-container-high); opacity: 1; }
+  body.in-game .settings-fab { opacity: 0.52; }
+  body.in-game .settings-fab:hover, body.in-game .settings-fab:focus-visible { opacity: 1; }
+  dialog { border: 0; padding: 0; background: transparent; color: var(--on-surface); }
+  dialog::backdrop { background: rgba(3, 5, 7, 0.7); backdrop-filter: blur(6px); }
+  .settings-card {
+    width: min(92vw, 340px);
+    padding: 20px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 24px;
+    background: var(--surface-container);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  }
+  .settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .settings-head h2 { margin: 0; font-size: 18px; font-weight: 500; }
+  .settings-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--on-surface-variant); display: grid; place-items: center; cursor: pointer; }
+  .settings-x:hover { background: rgba(255,255,255,0.06); color: var(--on-surface); }
+  .s-field { display: block; margin-bottom: 12px; }
+  .s-field span { display: block; margin: 0 0 6px 2px; color: var(--on-surface-variant); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+  .s-field input, .s-field select {
+    width: 100%; height: 44px; padding: 0 13px; border: 1px solid var(--outline-variant); border-radius: 12px;
+    outline: 0; background: var(--surface-container-low); color: var(--on-surface); font: inherit; font-size: 14px;
+  }
+  .s-field input:focus, .s-field select:focus { border-color: var(--primary); }
+  .s-field select option { background: var(--surface-container); color: var(--on-surface); }
+  .s-meta { margin: 4px 0 14px; font-size: 12px; color: var(--on-surface-variant); display: flex; justify-content: space-between; gap: 8px; }
+  .s-actions { display: flex; flex-direction: column; gap: 8px; }
 
   .game { position: fixed; inset: 0; background: #000; }
   .game iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
@@ -219,6 +264,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    padding-right: 44px;
   }
   .remote-pill {
     display: inline-flex;
@@ -309,6 +355,39 @@
 </style>
 </head>
 <body>
+<button class="settings-fab" id="settingsBtn" type="button" aria-label="Settings" data-i18n-title="settings_btn" title="Settings">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+  </svg>
+</button>
+
+<dialog id="settingsDialog" aria-label="Controller settings">
+  <form class="settings-card" id="settingsForm">
+    <div class="settings-head">
+      <h2 data-i18n="settings_title">Controller settings</h2>
+      <button class="settings-x" id="settingsClose" type="button" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="s-field">
+      <span data-i18n="settings_name_label">Your name</span>
+      <input id="nickInput" type="text" maxlength="24" autocomplete="nickname" data-i18n-placeholder="settings_name_ph" placeholder="Player name">
+    </label>
+    <label class="s-field">
+      <span data-i18n="footer_lang">Language</span>
+      <select id="langSelectSettings" aria-label="Language"></select>
+    </label>
+    <div class="s-meta" id="settingsMeta" hidden>
+      <span id="settingsRoomText"></span>
+      <span id="settingsConnText"></span>
+    </div>
+    <div class="s-actions">
+      <button class="btn filled" type="submit" data-i18n="settings_save">Save</button>
+      <button class="btn ghost" id="settingsRoomBtn" type="button" data-i18n="ctrl_other_room" hidden>Change room</button>
+    </div>
+  </form>
+</dialog>
+
 <main class="view" id="joinView" hidden>
   <div class="brand">
     <span class="logo-mark" aria-hidden="true">
@@ -393,7 +472,19 @@ const { t, applyDom, mountSelect } = WC_I18N;
 document.title = t('controller_page_title');
 const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/[^/]*$/, '');
-const state = { code: '', ws: null, pc: null, ch: null, session: null, deviceId: null, consoleMode: false, retry: 0, outbox: [], loadingTimer: null, reconnectTimer: null, waitTimer: null };
+const NICK_KEY = 'waterconsole.nickname';
+function loadNick() {
+  try { return String(localStorage.getItem(NICK_KEY) || '').trim().slice(0, 24); } catch { return ''; }
+}
+function saveNick(val) {
+  const clean = String(val || '').trim().slice(0, 24);
+  try {
+    if (clean) localStorage.setItem(NICK_KEY, clean);
+    else localStorage.removeItem(NICK_KEY);
+  } catch {}
+  return clean;
+}
+const state = { code: '', nickname: loadNick(), ws: null, pc: null, ch: null, session: null, deviceId: null, consoleMode: false, retry: 0, outbox: [], loadingTimer: null, reconnectTimer: null, waitTimer: null };
 
 function normalizeCode(value) {
   return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -419,6 +510,7 @@ function toControllerUrl(url) {
 }
 
 function setButtonForm(show) {
+  document.body.classList.remove('in-game');
   $('joinView').hidden = !show;
   $('waitView').hidden = show;
   $('remoteView').hidden = true;
@@ -444,17 +536,19 @@ function renderQr() {
 }
 
 function showRemote(info) {
+  document.body.classList.remove('in-game');
   $('joinView').hidden = true;
   $('waitView').hidden = true;
   $('gameView').hidden = true;
   $('remoteView').hidden = false;
   $('remoteCode').textContent = state.code;
-  $('remotePlayer').textContent = state.deviceId ? t('remote_player') + ' ' + state.deviceId : t('remote_pad');
+  $('remotePlayer').textContent = state.nickname || (state.deviceId ? t('remote_player') + ' ' + state.deviceId : t('remote_pad'));
   if (info && info.tabLabel) $('remoteTabLabel').textContent = t('remote_tab_prefix') + info.tabLabel;
   if (info && info.focusTitle) $('remoteFocusTitle').textContent = info.focusTitle;
 }
 
 function showWait(title, text, conn, kind) {
+  document.body.classList.remove('in-game');
   $('joinView').hidden = true;
   $('waitView').hidden = false;
   $('remoteView').hidden = true;
@@ -476,6 +570,7 @@ function showGame(session) {
     showWait(t('ctrl_connected_title'), t('ctrl_connected_wait'), t('ctrl_connected_screen'), 'good');
     return;
   }
+  document.body.classList.add('in-game');
   $('joinView').hidden = true;
   $('waitView').hidden = true;
   $('remoteView').hidden = true;
@@ -492,6 +587,7 @@ function showGame(session) {
 }
 
 function hideGame() {
+  document.body.classList.remove('in-game');
   state.session = null;
   $('gameView').hidden = true;
   $('frame').src = 'about:blank';
@@ -608,6 +704,7 @@ function attachChannel(ch) {
     $('connState').className = 'conn good';
     $('connText').textContent = t('ctrl_connected_screen');
     $('gameBanner').hidden = true;
+    syncNickname();
     drainOutbox();
   };
   ch.onclose = () => {
@@ -626,8 +723,10 @@ function attachChannel(ch) {
 function onDevice(m) {
   if (m.action === 'session') {
     clearTimeout(state.waitTimer);
+    state.deviceId = m.deviceId || state.deviceId;
     state.session = m;
     state.session.gameName = m.gameName;
+    syncNickname();
     showGame(m);
     drainOutbox();
     return;
@@ -635,6 +734,7 @@ function onDevice(m) {
   if (m.action === 'lobby') {
     clearTimeout(state.waitTimer);
     if (m.deviceId) state.deviceId = m.deviceId;
+    syncNickname();
     hideGame();
     if (m.mode === 'console' || state.consoleMode) {
       state.consoleMode = true;
@@ -676,6 +776,14 @@ function drainOutbox() {
     else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: m }));
     else state.outbox.push(m);
   });
+}
+
+function syncNickname(force) {
+  if (!state.code || (!state.ws && !state.ch)) return;
+  if (!force && !state.nickname) return;
+  const payload = { type: 'ac', action: 'set', key: 'nickname', value: state.nickname, from: state.deviceId || (state.session && state.session.deviceId) };
+  if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify(payload));
+  else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: payload }));
 }
 
 function sendGame(m) {
@@ -745,12 +853,44 @@ $('changeRoom').onclick = () => {
 
 const syncControllerSelects = () => {
   document.title = t('controller_page_title');
-  if ($('langSelectJoin')) $('langSelectJoin').value = WC_I18N.getLang();
-  if ($('langSelectWait')) $('langSelectWait').value = WC_I18N.getLang();
+  const lang = WC_I18N.getLang();
+  if ($('langSelectJoin')) $('langSelectJoin').value = lang;
+  if ($('langSelectWait')) $('langSelectWait').value = lang;
+  if ($('langSelectSettings')) $('langSelectSettings').value = lang;
+  if (!$('remoteView').hidden) {
+    $('remotePlayer').textContent = state.nickname || (state.deviceId ? t('remote_player') + ' ' + state.deviceId : t('remote_pad'));
+  }
 };
 applyDom();
 mountSelect($('langSelectJoin'), syncControllerSelects);
 mountSelect($('langSelectWait'), syncControllerSelects);
+mountSelect($('langSelectSettings'), syncControllerSelects);
+
+$('settingsBtn').onclick = () => {
+  $('nickInput').value = state.nickname;
+  $('langSelectSettings').value = WC_I18N.getLang();
+  const inRoom = Boolean(state.code && $('joinView').hidden);
+  $('settingsMeta').hidden = !inRoom;
+  $('settingsRoomBtn').hidden = !inRoom;
+  if (inRoom) {
+    $('settingsRoomText').textContent = t('phone_room') + ': ' + state.code;
+    $('settingsConnText').textContent = (state.ch && state.ch.readyState === 'open') ? t('settings_conn_p2p') : t('settings_conn_ws');
+  }
+  $('settingsDialog').showModal();
+  requestAnimationFrame(() => $('nickInput').focus());
+};
+$('settingsClose').onclick = () => $('settingsDialog').close();
+$('settingsDialog').addEventListener('click', (e) => { if (e.target === $('settingsDialog')) $('settingsDialog').close(); });
+$('settingsRoomBtn').onclick = () => { $('settingsDialog').close(); $('changeRoom').click(); };
+$('settingsForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.nickname = saveNick($('nickInput').value);
+  syncNickname(true);
+  if (!$('remoteView').hidden) {
+    $('remotePlayer').textContent = state.nickname || (state.deviceId ? t('remote_player') + ' ' + state.deviceId : t('remote_pad'));
+  }
+  $('settingsDialog').close();
+});
 
 const fromQuery = normalizeCode(new URLSearchParams(location.search).get('code') || location.hash.slice(1));
 if (fromQuery.length >= 4) {
