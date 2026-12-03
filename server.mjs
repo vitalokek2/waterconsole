@@ -8,7 +8,7 @@ const baseDir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(baseDir, 'public');
 const docsRoot = path.join(baseDir, 'docs');
 const catalogUrl = process.env.CATALOG_URL || 'https://www.airconsole.com/games';
-const catalog = { at: 0, games: [] };
+const catalog = { at: 0, games: [], inflight: null };
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -21,6 +21,9 @@ const types = {
 
 async function games() {
   if (Date.now() - catalog.at < 10 * 60 * 1000) return catalog;
+  if (catalog.inflight) return catalog.inflight;
+  catalog.inflight = (async () => {
+  try {
   const res = await fetch(catalogUrl, {
     headers: { 'user-agent': 'WaterConsole/1.0 (+https://vi2.hs.vc/abcd/waterconsole/)' },
     signal: AbortSignal.timeout(20000),
@@ -48,6 +51,11 @@ async function games() {
   catalog.games = list;
   catalog.at = Date.now();
   return catalog;
+  } finally {
+    catalog.inflight = null;
+  }
+  })();
+  return catalog.inflight;
 }
 
 async function localGames() {
@@ -147,63 +155,80 @@ export function createServer() {
   const wss = new WebSocketServer({ server, path: '/signal' });
   const rooms = new Map();
 
+  const sendJson = (sock, msg) => {
+    if (sock && sock.readyState === 1) {
+      try { sock.send(JSON.stringify(msg)); } catch {}
+    }
+  };
+
   wss.on('connection', (ws) => {
     let room, id, role;
-    const send = (m) => ws.readyState === 1 && ws.send(JSON.stringify(m));
+    const send = (m) => sendJson(ws, m);
+
+    const detach = () => {
+      if (!room) return;
+      if (room.screen === ws) {
+        room.peers.forEach((peer) => sendJson(peer, { type: 'screen-left' }));
+        rooms.delete(room.code);
+      } else if (id) {
+        room.peers.delete(id);
+        sendJson(room.screen, { type: 'left', id });
+        if (!room.screen && room.peers.size === 0) rooms.delete(room.code);
+      }
+      room = null;
+      id = null;
+      role = null;
+    };
 
     ws.on('message', (raw) => {
       let m;
       try { m = JSON.parse(raw); } catch { return; }
+      if (!m || typeof m !== 'object') return;
 
       if (m.type === 'hello') {
+        const code = typeof m.code === 'string' ? m.code.trim().slice(0, 32) : '';
+        if (!code || (m.role !== 'screen' && m.role !== 'controller')) return;
+        if (room) detach();
         role = m.role;
-        room = rooms.get(m.code) || { code: m.code, screen: null, peers: new Map() };
-        rooms.set(m.code, room);
-        if (m.role === 'screen') {
+        room = rooms.get(code) || { code, screen: null, peers: new Map() };
+        rooms.set(code, room);
+        if (role === 'screen') {
+          if (room.screen && room.screen !== ws && room.screen.readyState === 1) {
+            try { room.screen.close(4000, 'replaced'); } catch {}
+          }
           room.screen = ws;
           room.peers.forEach((_, peerId) => send({ type: 'peer', id: peerId }));
         } else {
           id = Math.random().toString(36).slice(2, 9);
           room.peers.set(id, ws);
-          room.screen?.send(JSON.stringify({ type: 'peer', id }));
+          sendJson(room.screen, { type: 'peer', id });
         }
         return;
       }
 
       if (m.type === 'signal' && room) {
         const target = role === 'screen' ? room.peers.get(m.to) : room.screen;
-        target?.send(JSON.stringify({ type: 'signal', from: id, data: m.data }));
+        sendJson(target, { type: 'signal', from: id, data: m.data });
         return;
       }
 
       if (m.type === 'relay' && room) {
         if (role === 'screen') {
-          const target = room.peers.get(m.to);
-          if (target && target.readyState === 1) target.send(JSON.stringify({ type: 'relay', from: 'screen', data: m.data }));
-        } else if (room.screen && room.screen.readyState === 1) {
-          room.screen.send(JSON.stringify({ type: 'relay', from: id, data: m.data }));
+          sendJson(room.peers.get(m.to), { type: 'relay', from: 'screen', data: m.data });
+        } else {
+          sendJson(room.screen, { type: 'relay', from: id, data: m.data });
         }
         return;
       }
 
-      if (m.type === 'bye' && room) {
+      if (m.type === 'bye' && room && role !== 'screen') {
         room.peers.delete(id);
-        room.screen?.send(JSON.stringify({ type: 'left', id }));
+        sendJson(room.screen, { type: 'left', id });
+        id = null;
       }
     });
 
-    ws.on('close', () => {
-      if (!room) return;
-      if (room.screen === ws) {
-        room.peers.forEach((peer) => {
-          if (peer.readyState === 1) peer.send(JSON.stringify({ type: 'screen-left' }));
-        });
-        rooms.delete(room.code);
-      } else {
-        room.peers.delete(id);
-        room.screen?.send(JSON.stringify({ type: 'left', id }));
-      }
-    });
+    ws.on('close', detach);
   });
 
   return { server, wss };

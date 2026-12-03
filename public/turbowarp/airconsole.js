@@ -34,6 +34,20 @@
     }
   }
 
+  function toControllerUrl(url) {
+    const value = String(url || '').trim();
+    if (!value) return '';
+    try {
+      const u = new URL(value);
+      if (/screen\.html$/i.test(u.pathname)) u.pathname = u.pathname.replace(/screen\.html$/i, 'controller.html');
+      else if (u.pathname.endsWith('/')) u.pathname += 'controller.html';
+      else u.pathname = u.pathname.replace(/[^/]+$/, 'controller.html');
+      return u.href;
+    } catch {
+      return value.replace(/screen\.html(\?.*)?$/i, 'controller.html$1');
+    }
+  }
+
   function startHat(opcode, fields) {
     try {
       if (Scratch.vm && Scratch.vm.runtime && typeof Scratch.vm.runtime.startHats === 'function') {
@@ -235,7 +249,7 @@
           const devId = this.nextDeviceId++;
           this.peerToDevice.set(m.id, devId);
           this.deviceToPeer.set(devId, m.id);
-          const ctrlLoc = this.gameLocation ? this.gameLocation.replace(/screen\.html$/, 'controller.html') : '';
+          const ctrlLoc = this.gameLocation ? toControllerUrl(this.gameLocation) : '';
           this.devices[devId] = {
             location: ctrlLoc,
             custom: {},
@@ -302,10 +316,14 @@
         const payload = m.data;
         if (payload && typeof payload === 'object' && payload.type === 'ac') {
           if (payload.action === 'session' || payload.action === 'lobby') {
+            const prevId = this._myId;
             if (payload.deviceId !== undefined) this._myId = Number(payload.deviceId);
+            if (payload.code) this.code = String(payload.code);
             if (Array.isArray(payload.devices)) this.devices = payload.devices;
-            this.lastConnectedId = String(this._myId);
-            startHat('whenDeviceConnected');
+            if (prevId !== this._myId || payload.action === 'session') {
+              this.lastConnectedId = String(this._myId);
+              startHat('whenDeviceConnected');
+            }
           } else if (payload.action === 'update') {
             if (Array.isArray(this.devices)) this.devices[payload.device_id] = payload.device_data;
           } else if (payload.action === 'message') {
@@ -565,6 +583,7 @@
     }
 
     setRole(args) {
+      if (this.parentMode) return;
       const next = String(args.ROLE || 'screen') === 'controller' ? 'controller' : 'screen';
       this.role = next;
       if (next === 'screen') {
@@ -595,6 +614,7 @@
     }
 
     startScreen(args) {
+      if (this.parentMode) return;
       this.role = 'screen';
       this._myId = 0;
       const customCode = String(args.CODE || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -715,7 +735,7 @@
         try { window.parent.postMessage({ action: 'set', key: 'home', value: url }, '*'); } catch {}
         return;
       }
-      const ctrlUrl = url.replace(/screen\.html$/, 'controller.html');
+      const ctrlUrl = toControllerUrl(url);
       this.deviceToPeer.forEach((sid, devId) => {
         if (this.devices[devId]) this.devices[devId].location = ctrlUrl;
         this._sendRaw({ type: 'relay', to: sid, data: this._sessionFor(devId) });

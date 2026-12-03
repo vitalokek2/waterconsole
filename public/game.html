@@ -184,6 +184,8 @@ if (!srcUrl) {
   frame.hidden = false;
   frame.src = srcUrl.href;
   const srcOrigin = srcUrl.origin;
+  let frameOrigin = srcOrigin;
+  const allowedFrameOrigin = (origin) => origin === srcOrigin || (srcUrl.protocol === 'https:' && typeof origin === 'string' && origin.startsWith('https://'));
 
   if (!isOpenerAlive()) showHostClosed();
   const openerTimer = setInterval(() => {
@@ -198,7 +200,8 @@ if (!srcUrl) {
     if (!d || typeof d !== 'object' || !d.action) return;
 
     if (e.source === frame.contentWindow) {
-      if (e.origin !== srcOrigin) return;
+      if (!allowedFrameOrigin(e.origin)) return;
+      frameOrigin = e.origin;
       if (!isOpenerAlive()) {
         showHostClosed();
         return;
@@ -213,7 +216,7 @@ if (!srcUrl) {
 
     if (e.source === window.opener) {
       if (e.origin !== location.origin) return;
-      if (frame.contentWindow) frame.contentWindow.postMessage(d, srcOrigin);
+      if (frame.contentWindow) frame.contentWindow.postMessage(d, frameOrigin);
     }
   });
 }

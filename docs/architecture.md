@@ -24,7 +24,7 @@
 
 ### Компоненты
 
-- `server.mjs` — раздаёт статику из `public/`, отдаёт `screen.html` на `/`, `/p` и `/g`, кэширует каталог `/api/games`, ведёт комнаты WebSocket-сигналинга `/signal` и ретранслирует `relay`-сообщения.
+- `server.mjs` — раздаёт статику из `public/`, отдаёт `screen.html` на `/`, `/p` и `/g`, рендерит документацию на `/docs` (через `public/docs.html` и `/docs/*.md`), отдаёт `/api/local-games`, кэширует `/api/games`, ведёт комнаты WebSocket-сигналинга `/signal` и ретранслирует `relay`-сообщения.
 - `public/screen.html` — лобби, каталог игр, управление комнатой (`code`), эмуляция родительского окна AirConsole (`devices[0]` = экран, `devices[1..N]` = контроллеры), запуск игры в `#frame` или в отдельном окне `public/game.html`.
 - `public/game.html` — тонкая popup-обёртка для выноса игры в отдельное окно. Проксирует `postMessage` между `iframe` игры и `window.opener` (`screen.html`) с проверкой `origin`.
 - `public/controller.html` — страница контроллера для телефона (и локального геймпада в `#localPad` или отдельном popup-окне).

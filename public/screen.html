@@ -1059,7 +1059,7 @@ function saveCustomGames(list) {
     localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(list.map(({ _custom, ...rest }) => rest)));
   } catch {}
 }
-const state = { games: [], localGames: [], customGames: loadCustomGames(), tab: 'airconsole', page: 1, category: 'all', query: '', playing: null, ws: null, nextDeviceId: 1, gameLocation: null, loadTimer: null, direct: null, host: null, hostTimer: null, padWin: null, padTimer: null };
+const state = { games: [], localGames: [], customGames: loadCustomGames(), catalogError: false, tab: 'airconsole', page: 1, category: 'all', query: '', playing: null, ws: null, nextDeviceId: 1, gameLocation: null, loadTimer: null, direct: null, host: null, hostTimer: null, padWin: null, padTimer: null };
 let snackTimer;
 
 const post = (m) => {
@@ -1080,7 +1080,19 @@ const broadcast = (m) => { post(m); sendPeers(m); };
 const toDevice = (id, m) => peers.forEach((p, sid) => { if (p.deviceId === id) sendToPeer(p, sid, m); });
 
 const categoryNames = { coop: 'Кооператив', pvp: 'Битва', card: 'Карточные', sport: 'Спорт', local: 'Локальная', custom: 'Своя игра' };
-const controllerLocation = (screen) => (screen || '').replace(/screen\.html$/, 'controller.html');
+const controllerLocation = (screen) => {
+  const value = String(screen || '').trim();
+  if (!value) return '';
+  try {
+    const u = new URL(value, location.href);
+    if (/screen\.html$/i.test(u.pathname)) u.pathname = u.pathname.replace(/screen\.html$/i, 'controller.html');
+    else if (u.pathname.endsWith('/')) u.pathname += 'controller.html';
+    else u.pathname = u.pathname.replace(/[^/]+$/, 'controller.html');
+    return u.href;
+  } catch {
+    return value.replace(/screen\.html(\?.*)?$/i, 'controller.html$1');
+  }
+};
 const categoryLabel = (c) => categoryNames[c] || (c ? c[0].toUpperCase() + c.slice(1) : 'Игра');
 const playersLabel = (g) => g.max && g.max !== g.min ? g.min + '–' + g.max : String(g.min) + (g.max ? '' : '+');
 const plural = (n, one, few, many) => {
@@ -1126,7 +1138,7 @@ $('playCode').textContent = code;
 $('copyBtn').onclick = () => toastCopy(controllerUrl);
 $('joinCopy').onclick = () => toastCopy(controllerUrl);
 $('connectBtn').onclick = () => {
-  if (matchMedia('(max-width: 880px)').matches) { location.href = controllerUrl; return; }
+  if (matchMedia('(max-width: 880px) and (pointer: coarse)').matches) { location.href = controllerUrl; return; }
   $('joinSheet').showModal();
   requestAnimationFrame(() => { $('controllerLink').scrollLeft = 0; });
 };
@@ -1225,7 +1237,7 @@ function connectSignal() {
 function onSignal(m) {
   if (m.type === 'peer') connectPeer(m.id);
   else if (m.type === 'left') removePeer(m.id);
-  else if (m.type === 'relay') { const p = peers.get(m.from); if (p) onDevice(m.data); }
+  else if (m.type === 'relay') { const p = peers.get(m.from); if (p) onDevice(p, m.data); }
   else if (m.type === 'signal') {
     const p = peers.get(m.from);
     if (!p) return;
@@ -1258,6 +1270,9 @@ async function connectPeer(id) {
   const peer = { pc, ch: null, deviceId: null };
   peers.set(id, peer);
   pc.onicecandidate = (e) => e.candidate && send({ type: 'signal', to: id, data: { candidate: e.candidate.toJSON() } });
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') removePeer(id);
+  };
 
   const activate = () => {
     if (peer.deviceId !== null || !peers.has(id)) return;
@@ -1276,7 +1291,7 @@ async function connectPeer(id) {
   const ch = pc.createDataChannel('ac');
   peer.ch = ch;
   ch.onopen = activate;
-  ch.onmessage = (e) => { try { onDevice(JSON.parse(e.data)); } catch {} };
+  ch.onmessage = (e) => { try { onDevice(peer, JSON.parse(e.data)); } catch {} };
   ch.onclose = () => { peer.ch = null; };
   setTimeout(activate, 4000);
 
@@ -1303,12 +1318,27 @@ function updateCount() {
   $('controllerCount').textContent = n;
 }
 
-function onDevice(m) {
-  if (m.action === 'message') post({ action: 'message', from: m.from, data: m.data });
-  else if (m.action === 'set' && m.key === 'custom') {
-    if (!devices[m.from]) return;
-    devices[m.from] = { ...devices[m.from], custom: m.value };
-    broadcast({ action: 'update', device_id: m.from, device_data: { ...devices[m.from], _is_custom_update: true } });
+function onDevice(peer, m) {
+  const fromId = peer && peer.deviceId;
+  if (fromId === null || fromId === undefined || !m || !m.action) return;
+  if (m.action === 'message') {
+    const msg = { action: 'message', from: fromId, data: m.data };
+    if (m.to === undefined) {
+      post(msg);
+      peers.forEach((other, sid) => {
+        if (other.deviceId !== null && other.deviceId !== fromId) {
+          sendToPeer(other, sid, { type: 'ac', ...msg });
+        }
+      });
+    } else if (m.to === 0) {
+      post(msg);
+    } else {
+      toDevice(m.to, { type: 'ac', ...msg });
+    }
+  } else if (m.action === 'set' && m.key === 'custom') {
+    if (!devices[fromId]) return;
+    devices[fromId] = { ...devices[fromId], custom: m.value };
+    broadcast({ action: 'update', device_id: fromId, device_data: { ...devices[fromId], _is_custom_update: true } });
   } else if (m.action === 'motion') post({ action: 'device_motion', data: m.data });
 }
 
@@ -1352,15 +1382,25 @@ function onSet(d) {
   else if (k === 'ad') post({ action: 'ad', complete: false });
 }
 
+function resetDevicesState(locationUrl) {
+  devices[0].custom = {};
+  devices[0].players = [];
+  devices[0].location = locationUrl || '';
+  const ctrlLoc = locationUrl ? controllerLocation(locationUrl) : '';
+  devices.forEach((d, id) => {
+    if (id > 0 && d) {
+      d.custom = {};
+      d.location = ctrlLoc;
+    }
+  });
+}
+
 function launchGame(game) {
   if (!game || !game.screen) { snack('Не удалось определить адрес игры'); return; }
   const screenUrl = new URL(game.screen, location.href).href;
   state.playing = { ...game, screen: screenUrl };
-  state.gameLocation = game.screen;
-  const deviceLocation = controllerLocation(game.screen);
-  peers.forEach((p) => {
-    if (p.deviceId !== null && devices[p.deviceId]) devices[p.deviceId].location = deviceLocation;
-  });
+  state.gameLocation = screenUrl;
+  resetDevicesState(screenUrl);
   closeHostWindow();
   $('playName').textContent = game.name;
   $('playMeta').textContent = categoryLabel(game.category) + ' · ' + playersText(game);
@@ -1420,6 +1460,7 @@ function exitGame() {
   if (!state.playing) return;
   state.playing = null;
   state.gameLocation = null;
+  resetDevicesState('');
   clearTimeout(state.loadTimer);
   $('gameLoading').hidden = true;
   closeHostWindow();
@@ -1500,9 +1541,18 @@ function card(game) {
   return el;
 }
 
-function parseGameInput(value) {
+function parseGameInput(value, depth = 0) {
   const raw = String(value || '').trim();
-  if (!raw) return null;
+  if (!raw || depth > 2) return null;
+  try {
+    if (/^https?:\/\//i.test(raw)) {
+      const selfUrl = new URL(raw);
+      if (selfUrl.origin === location.origin && (selfUrl.pathname === base + 'p' || selfUrl.pathname === base + 'g')) {
+        const inner = (selfUrl.searchParams.get('g') || selfUrl.searchParams.get('game') || '').trim();
+        if (inner) return parseGameInput(inner, depth + 1);
+      }
+    }
+  } catch {}
   const normPath = (u) => new URL(u, 'https://www.airconsole.com').pathname.replace(/\/+$/, '');
   const byId = state.games.find((g) => g.id === raw);
   if (byId) return { game: byId };
@@ -1722,6 +1772,10 @@ function renderGames() {
     return;
   }
 
+  if (state.catalogError && state.games.length === 0) {
+    renderCatalogError();
+    return;
+  }
   const totalPages = Math.max(1, Math.ceil(games.length / PAGE_SIZE));
   if (state.page > totalPages) state.page = totalPages;
   const start = (state.page - 1) * PAGE_SIZE;
@@ -1804,12 +1858,36 @@ async function loadLocalGames() {
   if (state.tab === 'waterconsole') renderGames();
 }
 
+function renderCatalogError() {
+  $('games').replaceChildren();
+  $('pager').hidden = true;
+  $('gameCount').textContent = 'Каталог недоступен';
+  $('empty').hidden = false;
+  $('empty').replaceChildren();
+  const title = document.createElement('strong');
+  title.textContent = 'Не удалось загрузить игры';
+  const sub = document.createElement('span');
+  sub.textContent = 'Проверьте соединение и попробуйте ещё раз.';
+  const retry = document.createElement('button');
+  retry.className = 'btn tonal small';
+  retry.type = 'button';
+  retry.textContent = 'Повторить';
+  retry.onclick = () => {
+    state.catalogError = false;
+    $('empty').hidden = true;
+    $('gameCount').textContent = 'Загружаем каталог…';
+    loadCatalog();
+  };
+  $('empty').append(title, sub, retry);
+}
+
 async function loadCatalog() {
   try {
     const res = await fetch(base + 'api/games', { headers: { accept: 'application/json' } });
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json();
     if (!Array.isArray(data.games)) throw new Error('bad payload');
+    state.catalogError = false;
     state.games = data.games;
     renderChips();
     renderGames();
@@ -1819,27 +1897,8 @@ async function loadCatalog() {
       else if (parsed && parsed.error) snack(parsed.error);
     }
   } catch (e) {
-    if (state.tab === 'airconsole') {
-      $('games').replaceChildren();
-      $('pager').hidden = true;
-      $('gameCount').textContent = 'Каталог недоступен';
-      $('empty').hidden = false;
-      $('empty').replaceChildren();
-      const title = document.createElement('strong');
-      title.textContent = 'Не удалось загрузить игры';
-      const sub = document.createElement('span');
-      sub.textContent = 'Проверьте соединение и попробуйте ещё раз.';
-      const retry = document.createElement('button');
-      retry.className = 'btn tonal small';
-      retry.type = 'button';
-      retry.textContent = 'Повторить';
-      retry.onclick = () => {
-        $('empty').hidden = true;
-        $('gameCount').textContent = 'Загружаем каталог…';
-        loadCatalog();
-      };
-      $('empty').append(title, sub, retry);
-    }
+    state.catalogError = true;
+    if (state.tab === 'airconsole') renderCatalogError();
     if (gameParam && !state.playing) {
       const parsed = parseGameInput(gameParam);
       if (parsed && parsed.game) launchGame(parsed.game);

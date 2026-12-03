@@ -234,7 +234,10 @@ const inline = (s) => {
     return '\x00CODE' + (codes.length - 1) + '\x00';
   });
   out = esc(out)
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, href) => '<a href="' + esc(href) + '" data-md-link="' + esc(href) + '">' + text + '</a>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, href) => {
+      const safe = /^(?:javascript|data|vbscript):/i.test(href.trim()) ? '#' : href;
+      return '<a href="' + esc(safe) + '" data-md-link="' + esc(safe) + '">' + text + '</a>';
+    })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   return out.replace(/\x00CODE(\d+)\x00/g, (_, i) => codes[Number(i)]);
 };

@@ -109,6 +109,9 @@ try {
   assert.equal(mdRes.status, 200);
   assert.match(await mdRes.text(), /Архитектура/);
 
+  const travRes = await fetch(`http://127.0.0.1:${port}/docs/../server.mjs`);
+  assert.ok(travRes.status === 403 || travRes.status === 404);
+
   const localRes = await fetch(`http://127.0.0.1:${port}/api/local-games`);
   assert.equal(localRes.status, 200);
   const localJson = await localRes.json();

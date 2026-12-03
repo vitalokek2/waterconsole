@@ -40,6 +40,6 @@ WaterConsole не обращается к бэкенду N-Dream, поэтому
 | **Persistent data** | `requestPersistentData()`, `storePersistentData()` | Хост сразу отвечает `{ action: 'persistentrequest', data: {} }` и `{ action: 'persistentstore', uid }` без сохранения |
 | **High scores** | `requestHighScores()`, `storeHighScore()` | Хост отвечает `{ action: 'highscores', highscores: [] }` и `{ action: 'highscore', highscore: null }` |
 | **Реклама** | `showAd()`, `onAdShow`, `onAdComplete` | Хост отвечает `{ action: 'ad', complete: false }` |
-| **Профили и авторизация** | `getUID()`, `getNickname()`, `getProfilePicture()`, `isUserLoggedIn()`, `requestEmailAddress()`, `editProfile()` | Гостевые данные: `uid` = `'screen'` / `'guest-<id>'`, `nickname` = `'Screen'` / `'Игрок <id>'`, `auth: false`. Вход и смена профиля не реализованы |
+| **Профили и авторизация** | `getUID()`, `getNickname()`, `getProfilePicture()`, `isUserLoggedIn()`, `requestEmailAddress()`, `editProfile()` | Гостевые данные: `uid` = `'screen'` / `'guest-<id>'`, `nickname` = `'Screen'` / `'Игрок <id>'`, `auth: false`. Примечание: метод `getProfilePicture()` в вендорном `airconsole.js` 1.9.0 строит URL вида `https://www.airconsole.com/api/profile-picture?uid=...` |
 | **Premium (Hero)** | `isPremium()`, `getPremiumDeviceIds()`, `onPremium()` | Для всех устройств `premium: false` |
 | **Системные подсказки** | `setImmersiveState()`, `openExternalUrl()`, `setOrientation()` | Игнорируются хостом (`onSet` обрабатывает только ключи из таблицы выше) |

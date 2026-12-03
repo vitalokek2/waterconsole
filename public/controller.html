@@ -271,6 +271,20 @@ function secure(url) {
   return location.protocol === 'https:' ? value.replace(/^http:/, 'https:') : value;
 }
 
+function toControllerUrl(url) {
+  const value = secure(String(url || '').trim());
+  if (!value) return '';
+  try {
+    const u = new URL(value, location.href);
+    if (/screen\.html$/i.test(u.pathname)) u.pathname = u.pathname.replace(/screen\.html$/i, 'controller.html');
+    else if (u.pathname.endsWith('/')) u.pathname += 'controller.html';
+    else u.pathname = u.pathname.replace(/[^/]+$/, 'controller.html');
+    return u.href;
+  } catch {
+    return value.replace(/screen\.html(\?.*)?$/i, 'controller.html$1');
+  }
+}
+
 function setButtonForm(show) {
   $('joinView').hidden = !show;
   $('waitView').hidden = show;
@@ -309,12 +323,18 @@ function showWait(title, text, conn, kind) {
 }
 
 function showGame(session) {
+  const src = toControllerUrl(session.gameLocation);
+  if (!src) {
+    hideGame();
+    state.session = session;
+    showWait('Подключено', 'Ждём, пока игра начнётся на большом экране…', 'Подключено к экрану', 'good');
+    return;
+  }
   $('joinView').hidden = true;
   $('waitView').hidden = true;
   $('gameView').hidden = false;
   $('gameBanner').hidden = true;
-  const src = secure((session.gameLocation || '').replace(/screen\.html$/, 'controller.html'));
-  if (src && $('frame').dataset.src !== src) {
+  if ($('frame').dataset.src !== src) {
     $('frame').dataset.src = src;
     $('frame').src = src;
     $('gameLoading').hidden = false;
@@ -459,11 +479,9 @@ function attachChannel(ch) {
 function onDevice(m) {
   if (m.action === 'session') {
     clearTimeout(state.waitTimer);
-    const enabled = state.session && state.session.gameLocation === m.gameLocation;
     state.session = m;
     state.session.gameName = m.gameName;
     showGame(m);
-    if (!enabled) $('gameLoading').hidden = false;
     drainOutbox();
     return;
   }
@@ -478,11 +496,13 @@ function onDevice(m) {
   else if (m.action === 'message') postFrame({ action: 'message', from: m.from, data: m.data });
   else if (m.action === 'vibrate' && navigator.vibrate) navigator.vibrate(m.time);
   else if (m.action === 'navigate') {
-    const src = secure(String(m.url || '').replace(/screen\.html$/, 'controller.html'));
+    const src = toControllerUrl(m.url);
     if (src && $('frame').dataset.src !== src) {
       $('frame').dataset.src = src;
       $('frame').src = src;
       $('gameLoading').hidden = false;
+      clearTimeout(state.loadingTimer);
+      state.loadingTimer = setTimeout(() => { $('gameLoading').hidden = true; }, 10000);
     }
   }
 }
@@ -516,7 +536,7 @@ window.addEventListener('message', (e) => {
     if (!state.session) return;
     clearTimeout(state.loadingTimer);
     $('gameLoading').hidden = true;
-    const device = state.session.devices[state.session.deviceId];
+    const device = Array.isArray(state.session.devices) ? state.session.devices[state.session.deviceId] : null;
     if (device) device.location = d.location;
     postFrame({
       action: 'ready',
