@@ -47,6 +47,37 @@ async function games() {
   return catalog;
 }
 
+async function localGames() {
+  const list = [];
+  const addDir = async (dir, prefix, author, desc) => {
+    try {
+      const entries = await fs.readdir(dir, { withFileTypes: true });
+      for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+        if (!entry.isDirectory()) continue;
+        try {
+          await fs.access(path.join(dir, entry.name, 'screen.html'));
+          const isDemo = prefix === '' && entry.name === 'demo';
+          list.push({
+            id: `${prefix}${entry.name}/screen.html`,
+            name: isDemo ? 'Demo (Ping / Pong)' : entry.name,
+            description: isDemo ? 'Встроенная демо-игра WaterConsole для проверки экрана и контроллеров.' : desc,
+            author,
+            min: 1,
+            max: null,
+            category: 'local',
+            cover: '',
+            screen: `${prefix}${entry.name}/screen.html`,
+            landing: null,
+          });
+        } catch {}
+      }
+    } catch {}
+  };
+  await addDir(root, '', 'WaterConsole', 'Встроенная игра WaterConsole.');
+  await addDir(path.join(root, 'games'), 'games/', 'WaterConsole', 'Локальная игра на сервере WaterConsole.');
+  return list;
+}
+
 export function createServer() {
   const server = http.createServer(async (req, res) => {
     let pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -70,6 +101,11 @@ export function createServer() {
           res.writeHead(502, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'catalog_unavailable' }));
         }
       }
+      return;
+    }
+    if (pathname === '/api/local-games') {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ games: await localGames() }));
       return;
     }
     if (pathname === '/') pathname = '/screen.html';

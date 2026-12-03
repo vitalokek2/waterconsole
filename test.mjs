@@ -99,6 +99,11 @@ try {
   assert.equal(tw.status, 200);
   assert.match(await tw.text(), /^\(function \(Scratch\)/);
 
+  const localRes = await fetch(`http://127.0.0.1:${port}/api/local-games`);
+  assert.equal(localRes.status, 200);
+  const localJson = await localRes.json();
+  assert.ok(Array.isArray(localJson.games) && localJson.games.some((g) => g.screen === 'demo/screen.html'));
+
   const sdk = await fetch(`http://127.0.0.1:${port}/airconsole.js`);
   assert.equal(sdk.status, 200);
 

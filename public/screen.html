@@ -417,6 +417,29 @@
     font-size: 14px;
   }
   .search input::placeholder { color: var(--on-surface-variant); }
+  .tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 18px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: var(--surface-container-low);
+  }
+  .tab {
+    height: 38px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--on-surface-variant);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .tab:hover { color: var(--on-surface); }
+  .tab.active { background: var(--primary-container); color: var(--on-primary-container); }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
   .chip {
     height: 36px;
@@ -451,6 +474,59 @@
     transition: background 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
   }
   .game-card:hover { border-color: var(--outline-variant); background: var(--surface-container); transform: translateY(-2px); }
+  .add-card { border: 1px dashed var(--outline); background: rgba(23, 28, 33, 0.55); }
+  .add-card:hover { border-color: var(--primary); background: var(--surface-container); }
+  .add-cover {
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 45%, rgba(157, 211, 255, 0.14), var(--surface-container-low) 75%);
+    color: var(--primary);
+  }
+  .add-cover::before { content: none; }
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 26px;
+  }
+  .page-btn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    background: var(--surface-container-low);
+    color: var(--on-surface-variant);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .page-btn:hover:not(:disabled) { background: var(--surface-container); color: var(--on-surface); }
+  .page-btn.active { border-color: transparent; background: var(--primary); color: var(--on-primary); }
+  .page-btn:disabled { opacity: 0.4; cursor: default; }
+  .page-dots { padding: 0 4px; color: var(--on-surface-variant); font-size: 13px; }
+  .add-body { padding: 24px; }
+  .add-body h2 { margin: 0 0 6px; font-size: 22px; font-weight: 500; }
+  .add-body p { margin: 0 0 18px; color: var(--on-surface-variant); font-size: 13px; line-height: 1.5; }
+  .add-field { display: block; margin-bottom: 12px; }
+  .add-field span { display: block; margin: 0 0 6px 2px; color: var(--on-surface-variant); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+  .add-field input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 12px;
+    outline: 0;
+    background: var(--surface-container-low);
+    color: var(--on-surface);
+    font-size: 13px;
+  }
+  .add-field input:focus { border-color: var(--primary); }
+  .add-error { margin: 4px 0 12px; color: var(--error); font-size: 12px; }
+  .add-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
   .game-card:active { transform: scale(0.99); }
   .cover { position: relative; aspect-ratio: 1; overflow: hidden; background: radial-gradient(circle at 35% 30%, var(--primary-container), var(--surface-container-high) 75%); }
   .cover::before {
@@ -777,10 +853,14 @@
     </div>
   </section>
 
-  <section class="catalog wrap">
+  <section class="catalog wrap" id="catalogSection">
+    <div class="tabs" role="tablist" aria-label="Каталог игр">
+      <button class="tab active" id="tabAir" type="button" role="tab" aria-selected="true">AirConsole</button>
+      <button class="tab" id="tabWater" type="button" role="tab" aria-selected="false">WaterConsole</button>
+    </div>
     <div class="section-head">
       <div>
-        <h2>Игры AirConsole</h2>
+        <h2 id="catalogTitle">Игры AirConsole</h2>
         <p class="section-sub"><span id="gameCount">Загружаем каталог…</span> · запуск в один клик</p>
       </div>
       <label class="search">
@@ -799,6 +879,7 @@
       <div class="game-card skeleton" aria-hidden="true"><div class="cover"></div><div class="game-body"><div class="line"></div><div class="line short"></div></div></div>
       <div class="game-card skeleton" aria-hidden="true"><div class="cover"></div><div class="game-body"><div class="line"></div><div class="line short"></div></div></div>
     </div>
+    <nav class="pager" id="pager" aria-label="Страницы каталога" hidden></nav>
     <div class="empty" id="empty" hidden>
       <strong>Ничего не найдено</strong>
       <span>Попробуйте другое название или категорию.</span>
@@ -861,9 +942,33 @@
           Играть
         </button>
         <button class="btn ghost" id="shareBtn" type="button">Ссылка на игру</button>
+        <button class="btn ghost" id="removeCustomBtn" type="button" hidden>Удалить</button>
         <a class="btn ghost" id="landingLink" target="_blank" rel="noopener">На AirConsole</a>
       </div>
     </div>
+  </div>
+</dialog>
+
+<dialog id="addGameSheet" aria-label="Добавить игру">
+  <div class="sheet-card join-card">
+    <form class="add-body" id="addGameForm" novalidate>
+      <h2>Добавить игру</h2>
+      <p>Укажите ссылку на <code>screen.html</code>, папку игры, ссылку <code>airconsole.com/play/…</code> или ID.</p>
+      <label class="add-field">
+        <span>Ссылка или ID</span>
+        <input id="addGameUrl" type="text" placeholder="https://example.com/game/screen.html" required autocomplete="off">
+      </label>
+      <label class="add-field">
+        <span>Название (необязательно)</span>
+        <input id="addGameName" type="text" placeholder="Моя игра" autocomplete="off">
+      </label>
+      <p class="add-error" id="addGameError" hidden></p>
+      <div class="add-actions">
+        <button class="btn ghost" id="addGameCancel" type="button">Отмена</button>
+        <button class="btn tonal" type="submit">Добавить</button>
+        <button class="btn filled" id="addAndPlayBtn" type="button">Добавить и играть</button>
+      </div>
+    </form>
   </div>
 </dialog>
 
@@ -931,7 +1036,20 @@ const devices = [{
   auth: false, premium: false, language: 'ru', client: { app: 'browser', version: 1 },
 }];
 const peers = new Map(); // signaling id -> { pc, ch, deviceId }
-const state = { games: [], category: 'all', query: '', playing: null, ws: null, nextDeviceId: 1, gameLocation: null, loadTimer: null, direct: null, host: null, hostTimer: null, padWin: null, padTimer: null };
+const PAGE_SIZE = 24;
+const CUSTOM_STORAGE_KEY = 'waterconsole.customGames';
+function loadCustomGames() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CUSTOM_STORAGE_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter((g) => g && g.screen).map((g) => ({ ...g, _custom: true })) : [];
+  } catch { return []; }
+}
+function saveCustomGames(list) {
+  try {
+    localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(list.map(({ _custom, ...rest }) => rest)));
+  } catch {}
+}
+const state = { games: [], localGames: [], customGames: loadCustomGames(), tab: 'airconsole', page: 1, category: 'all', query: '', playing: null, ws: null, nextDeviceId: 1, gameLocation: null, loadTimer: null, direct: null, host: null, hostTimer: null, padWin: null, padTimer: null };
 let snackTimer;
 
 const post = (m) => {
@@ -951,7 +1069,7 @@ const sendPeers = (m) => peers.forEach((p, sid) => sendToPeer(p, sid, m));
 const broadcast = (m) => { post(m); sendPeers(m); };
 const toDevice = (id, m) => peers.forEach((p, sid) => { if (p.deviceId === id) sendToPeer(p, sid, m); });
 
-const categoryNames = { coop: 'Кооператив', pvp: 'Битва', card: 'Карточные', sport: 'Спорт' };
+const categoryNames = { coop: 'Кооператив', pvp: 'Битва', card: 'Карточные', sport: 'Спорт', local: 'Локальная', custom: 'Своя игра' };
 const controllerLocation = (screen) => (screen || '').replace(/screen\.html$/, 'controller.html');
 const categoryLabel = (c) => categoryNames[c] || (c ? c[0].toUpperCase() + c.slice(1) : 'Игра');
 const playersLabel = (g) => g.max && g.max !== g.min ? g.min + '–' + g.max : String(g.min) + (g.max ? '' : '+');
@@ -1226,7 +1344,8 @@ function onSet(d) {
 
 function launchGame(game) {
   if (!game || !game.screen) { snack('Не удалось определить адрес игры'); return; }
-  state.playing = game;
+  const screenUrl = new URL(game.screen, location.href).href;
+  state.playing = { ...game, screen: screenUrl };
   state.gameLocation = game.screen;
   const deviceLocation = controllerLocation(game.screen);
   peers.forEach((p) => {
@@ -1319,6 +1438,17 @@ function openSheet(game) {
   $('sheetDesc').textContent = game.description;
   const link = $('landingLink');
   if (game.landing) { link.href = game.landing; link.hidden = false; } else link.hidden = true;
+  const rmBtn = $('removeCustomBtn');
+  if (game._custom) {
+    rmBtn.hidden = false;
+    rmBtn.onclick = () => {
+      state.customGames = state.customGames.filter((g) => g.screen !== game.screen);
+      saveCustomGames(state.customGames);
+      $('sheet').close();
+      renderGames();
+      snack('Игра удалена из списка');
+    };
+  } else rmBtn.hidden = true;
   $('playBtn').onclick = () => launchGame(game);
   $('shareBtn').onclick = shareGameLink;
   $('sheet').showModal();
@@ -1436,27 +1566,189 @@ function shareGameLink() {
   toastCopy(location.origin + base + 'p?g=' + encodeURIComponent(sheetGame.id));
 }
 
+function addGameCard() {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.id = 'addGameCard';
+  el.className = 'game-card add-card';
+  el.setAttribute('aria-label', 'Добавить свою игру по ссылке');
+  const cover = document.createElement('div');
+  cover.className = 'cover add-cover';
+  cover.innerHTML = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const body = document.createElement('div');
+  body.className = 'game-body';
+  const name = document.createElement('div');
+  name.className = 'game-name';
+  name.textContent = 'Добавить игру';
+  const cat = document.createElement('div');
+  cat.className = 'game-cat';
+  cat.textContent = 'По ссылке или ID';
+  body.append(name, cat);
+  el.append(cover, body);
+  el.addEventListener('click', openAddGameModal);
+  return el;
+}
+
+function openAddGameModal() {
+  $('addGameError').hidden = true;
+  $('addGameUrl').value = '';
+  $('addGameName').value = '';
+  $('addGameSheet').showModal();
+  requestAnimationFrame(() => $('addGameUrl').focus());
+}
+
+function saveAddedGame(andPlay) {
+  const rawUrl = $('addGameUrl').value;
+  const parsed = parseGameInput(rawUrl);
+  if (!parsed) {
+    $('addGameError').hidden = false;
+    $('addGameError').textContent = 'Введите ссылку на игру или ID';
+    return;
+  }
+  if (parsed.error) {
+    $('addGameError').hidden = false;
+    $('addGameError').textContent = parsed.error;
+    return;
+  }
+  const customName = $('addGameName').value.trim();
+  const baseGame = parsed.game;
+  const entry = {
+    ...baseGame,
+    name: customName || baseGame.name,
+    category: baseGame.category || 'custom',
+    _custom: true,
+  };
+  state.customGames = [entry, ...state.customGames.filter((g) => g.screen !== entry.screen)];
+  saveCustomGames(state.customGames);
+  $('addGameSheet').close();
+  setTab('waterconsole');
+  snack('Игра «' + entry.name + '» добавлена');
+  if (andPlay) launchGame(entry);
+}
+
+$('addGameCancel').onclick = () => $('addGameSheet').close();
+$('addGameSheet').addEventListener('click', (e) => { if (e.target === $('addGameSheet')) $('addGameSheet').close(); });
+$('addGameForm').addEventListener('submit', (e) => { e.preventDefault(); saveAddedGame(false); });
+$('addAndPlayBtn').onclick = () => saveAddedGame(true);
+
 function visibleGames() {
   const q = state.query.trim().toLowerCase();
-  return state.games.filter((g) => {
-    if (state.category !== 'all' && g.category !== state.category) return false;
+  const source = state.tab === 'waterconsole'
+    ? [...state.customGames, ...state.localGames]
+    : state.games;
+  return source.filter((g) => {
+    if (state.tab === 'airconsole' && state.category !== 'all' && g.category !== state.category) return false;
     if (!q) return true;
-    return (g.name + ' ' + g.description + ' ' + g.author).toLowerCase().includes(q);
+    return (g.name + ' ' + (g.description || '') + ' ' + (g.author || '')).toLowerCase().includes(q);
   });
+}
+
+function renderPager(totalPages) {
+  const pager = $('pager');
+  if (totalPages <= 1) {
+    pager.hidden = true;
+    pager.replaceChildren();
+    return;
+  }
+  pager.hidden = false;
+  const nodes = [];
+  const go = (next) => {
+    state.page = next;
+    renderGames();
+    const top = $('catalogSection').getBoundingClientRect().top + window.scrollY - 84;
+    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  };
+  const makeBtn = (label, target, disabled, active) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'page-btn' + (active ? ' active' : '');
+    b.textContent = label;
+    b.disabled = disabled;
+    if (active) b.setAttribute('aria-current', 'page');
+    if (!disabled && !active) b.addEventListener('click', () => go(target));
+    return b;
+  };
+  nodes.push(makeBtn('←', state.page - 1, state.page <= 1, false));
+  const pages = new Set([1, totalPages]);
+  for (let p = state.page - 1; p <= state.page + 1; p++) {
+    if (p >= 1 && p <= totalPages) pages.add(p);
+  }
+  const sorted = [...pages].sort((a, b) => a - b);
+  let prev = 0;
+  for (const p of sorted) {
+    if (prev && p - prev > 1) {
+      const dots = document.createElement('span');
+      dots.className = 'page-dots';
+      dots.textContent = '…';
+      nodes.push(dots);
+    }
+    nodes.push(makeBtn(String(p), p, false, p === state.page));
+    prev = p;
+  }
+  nodes.push(makeBtn('→', state.page + 1, state.page >= totalPages, false));
+  pager.replaceChildren(...nodes);
 }
 
 function renderGames() {
   const games = visibleGames();
+  const isWater = state.tab === 'waterconsole';
   const grid = $('games');
-  grid.replaceChildren(...games.map(card));
+
+  if (isWater) {
+    const pageCapacity = state.page === 1 ? PAGE_SIZE - 1 : PAGE_SIZE;
+    const totalPages = games.length <= PAGE_SIZE - 1 ? 1 : 1 + Math.ceil((games.length - (PAGE_SIZE - 1)) / PAGE_SIZE);
+    if (state.page > totalPages) state.page = totalPages;
+    const start = state.page === 1 ? 0 : (PAGE_SIZE - 1) + (state.page - 2) * PAGE_SIZE;
+    const slice = games.slice(start, start + pageCapacity);
+    const cards = slice.map(card);
+    if (state.page === 1) cards.unshift(addGameCard());
+    grid.replaceChildren(...cards);
+    $('empty').hidden = true;
+    renderPager(totalPages);
+    const totalCount = state.customGames.length + state.localGames.length;
+    $('gameCount').textContent = state.query
+      ? games.length + ' из ' + totalCount
+      : totalCount + ' ' + plural(totalCount, 'игра', 'игры', 'игр');
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(games.length / PAGE_SIZE));
+  if (state.page > totalPages) state.page = totalPages;
+  const start = (state.page - 1) * PAGE_SIZE;
+  const slice = games.slice(start, start + PAGE_SIZE);
+  grid.replaceChildren(...slice.map(card));
   $('empty').hidden = games.length > 0;
-  $('gameCount').textContent = state.query || state.category !== 'all'
-    ? games.length + ' из ' + state.games.length
-    : state.games.length + ' игр';
+  renderPager(games.length > 0 ? totalPages : 0);
+  if (games.length === 0) {
+    $('gameCount').textContent = '0 игр';
+  } else if (state.query || state.category !== 'all') {
+    $('gameCount').textContent = games.length + ' из ' + state.games.length + (totalPages > 1 ? ' · стр. ' + state.page + '/' + totalPages : '');
+  } else {
+    const end = Math.min(start + slice.length, games.length);
+    $('gameCount').textContent = totalPages > 1
+      ? (start + 1) + '–' + end + ' из ' + state.games.length
+      : state.games.length + ' игр';
+  }
 }
 
+function setTab(next) {
+  state.tab = next === 'waterconsole' ? 'waterconsole' : 'airconsole';
+  state.page = 1;
+  const isWater = state.tab === 'waterconsole';
+  $('tabAir').classList.toggle('active', !isWater);
+  $('tabAir').setAttribute('aria-selected', String(!isWater));
+  $('tabWater').classList.toggle('active', isWater);
+  $('tabWater').setAttribute('aria-selected', String(isWater));
+  $('catalogTitle').textContent = isWater ? 'Игры WaterConsole' : 'Игры AirConsole';
+  $('chips').hidden = isWater;
+  renderGames();
+}
+
+$('tabAir').onclick = () => setTab('airconsole');
+$('tabWater').onclick = () => setTab('waterconsole');
+
 function renderChips() {
-  const cats = ['all', ...Object.keys(categoryNames).filter((c) => state.games.some((g) => g.category === c))];
+  const cats = ['all', ...['coop', 'pvp', 'card', 'sport'].filter((c) => state.games.some((g) => g.category === c))];
   $('chips').replaceChildren(...cats.map((c) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1465,6 +1757,7 @@ function renderChips() {
     b.textContent = (c === 'all' ? 'Все' : categoryLabel(c)) + ' · ' + count;
     b.addEventListener('click', () => {
       state.category = c;
+      state.page = 1;
       renderChips();
       renderGames();
     });
@@ -1474,8 +1767,32 @@ function renderChips() {
 
 $('search').addEventListener('input', (e) => {
   state.query = e.target.value;
+  state.page = 1;
   renderGames();
 });
+
+async function loadLocalGames() {
+  try {
+    const res = await fetch(base + 'api/local-games', { headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    if (Array.isArray(data.games)) state.localGames = data.games;
+  } catch {
+    state.localGames = [{
+      id: 'demo/screen.html',
+      name: 'Demo (Ping / Pong)',
+      description: 'Встроенная демо-игра WaterConsole для проверки экрана и контроллеров.',
+      author: 'WaterConsole',
+      min: 1,
+      max: null,
+      category: 'local',
+      cover: '',
+      screen: 'demo/screen.html',
+      landing: null,
+    }];
+  }
+  if (state.tab === 'waterconsole') renderGames();
+}
 
 async function loadCatalog() {
   try {
@@ -1492,24 +1809,27 @@ async function loadCatalog() {
       else if (parsed && parsed.error) snack(parsed.error);
     }
   } catch (e) {
-    $('games').replaceChildren();
-    $('gameCount').textContent = 'Каталог недоступен';
-    $('empty').hidden = false;
-    $('empty').replaceChildren();
-    const title = document.createElement('strong');
-    title.textContent = 'Не удалось загрузить игры';
-    const sub = document.createElement('span');
-    sub.textContent = 'Проверьте соединение и попробуйте ещё раз.';
-    const retry = document.createElement('button');
-    retry.className = 'btn tonal small';
-    retry.type = 'button';
-    retry.textContent = 'Повторить';
-    retry.onclick = () => {
-      $('empty').hidden = true;
-      $('gameCount').textContent = 'Загружаем каталог…';
-      loadCatalog();
-    };
-    $('empty').append(title, sub, retry);
+    if (state.tab === 'airconsole') {
+      $('games').replaceChildren();
+      $('pager').hidden = true;
+      $('gameCount').textContent = 'Каталог недоступен';
+      $('empty').hidden = false;
+      $('empty').replaceChildren();
+      const title = document.createElement('strong');
+      title.textContent = 'Не удалось загрузить игры';
+      const sub = document.createElement('span');
+      sub.textContent = 'Проверьте соединение и попробуйте ещё раз.';
+      const retry = document.createElement('button');
+      retry.className = 'btn tonal small';
+      retry.type = 'button';
+      retry.textContent = 'Повторить';
+      retry.onclick = () => {
+        $('empty').hidden = true;
+        $('gameCount').textContent = 'Загружаем каталог…';
+        loadCatalog();
+      };
+      $('empty').append(title, sub, retry);
+    }
     if (gameParam && !state.playing) {
       const parsed = parseGameInput(gameParam);
       if (parsed && parsed.game) launchGame(parsed.game);
@@ -1519,6 +1839,7 @@ async function loadCatalog() {
 }
 
 connectSignal();
+loadLocalGames();
 loadCatalog();
 </script>
 </body>
