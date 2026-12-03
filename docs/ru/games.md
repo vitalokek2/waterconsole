@@ -52,8 +52,8 @@ WaterConsole поддерживает однофайловый формат `.wa
 
 - `screen.html` (обязателен) — экран игры
 - `controller.html` (обязателен) — контроллер игры
-- `manifest.json` (опционально) — метаданные (`name`, `description`, `author`, `min`, `max`, `category`, `cover`, `screen`, `controller`)
-- `cover.png` / `cover.jpg` / `cover.svg` (опционально) — обложка
+- `manifest.json` (опционально) — метаданные (`name`, `description`, `author`, `min`, `max`, `category`, `icon`, `cover`, `screen`, `controller`)
+- `icon.png` / `icon.svg` (опционально, приоритет) или `cover.png` / `cover.svg` / `cover.jpg` / `cover.jpeg` / `cover.webp` — иконка/обложка. Приоритет: `icon`/`cover` из manifest → `icon.png` → `icon.svg` → `cover.png` → `cover.svg` → остальные форматы cover; если ничего нет, в UI показывается первая буква названия.
 - Любые ресурсы (`js`, `css`, изображения, звук, `.wasm`)
 
 `server.mjs` читает `.wac` напрямую через встроенный `node:zlib` (с кэшированием в памяти) и раздаёт по адресу `/wac/<slug>/screen.html` (путь `../../airconsole.js` работает без правок). Пример готового пакета лежит в `public/games/color-rush.wac`.

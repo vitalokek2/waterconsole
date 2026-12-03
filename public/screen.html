@@ -1718,8 +1718,9 @@ let sheetGame = null;
 function openSheet(game) {
   sheetGame = game;
   const cover = $('sheetCover');
-  cover.hidden = false;
-  cover.src = game.cover || '';
+  const icon = game.icon || game.cover || '';
+  cover.hidden = !icon;
+  cover.src = icon;
   cover.alt = game.name;
   cover.onerror = () => { cover.hidden = true; };
   $('sheetPlayers').textContent = playersText(game);
@@ -1754,9 +1755,10 @@ function card(game) {
   const cover = document.createElement('div');
   cover.className = 'cover';
   cover.dataset.initial = game.name.trim().charAt(0).toUpperCase();
-  if (game.cover) {
+  const icon = game.icon || game.cover || '';
+  if (icon) {
     const img = document.createElement('img');
-    img.src = game.cover;
+    img.src = icon;
     img.alt = '';
     img.loading = 'lazy';
     img.decoding = 'async';

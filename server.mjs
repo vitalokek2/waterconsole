@@ -56,6 +56,7 @@ async function games() {
         min: g.players_min || 1,
         max: g.players_max || null,
         category: g.category || '',
+        icon: g.cover ? g.cover.replace(/^http:/, 'https:').replace(/^\/\//, 'https://') : '',
         cover: g.cover ? g.cover.replace(/^http:/, 'https:').replace(/^\/\//, 'https://') : '',
         screen: (live.endsWith('/') ? live : live + '/') + 'screen.html',
         landing: g.landing_url ? new URL(g.landing_url, 'https://www.airconsole.com').href : null,
@@ -73,6 +74,12 @@ async function games() {
 
 async function localGames() {
   const list = [];
+  const pickIcon = async (dir, urlPrefix) => {
+    for (const f of ['icon.png', 'icon.svg', 'cover.png', 'cover.svg', 'cover.jpg', 'cover.jpeg', 'cover.webp']) {
+      try { await fs.access(path.join(dir, f)); return urlPrefix + f; } catch {}
+    }
+    return '';
+  };
   const addDir = async (dir, prefix, author, desc) => {
     try {
       const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -81,6 +88,7 @@ async function localGames() {
         try {
           await fs.access(path.join(dir, entry.name, 'screen.html'));
           const isDemo = prefix === '' && entry.name === 'demo';
+          const icon = await pickIcon(path.join(dir, entry.name), `${prefix}${entry.name}/`);
           list.push({
             id: `${prefix}${entry.name}/screen.html`,
             name: isDemo ? 'Demo (Ping / Pong)' : entry.name,
@@ -89,7 +97,8 @@ async function localGames() {
             min: 1,
             max: null,
             category: 'local',
-            cover: '',
+            icon,
+            cover: icon,
             screen: `${prefix}${entry.name}/screen.html`,
             landing: null,
           });

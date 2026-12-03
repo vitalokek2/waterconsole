@@ -1352,13 +1352,14 @@ function renderHero() {
     $('heroRemoveBtn').hidden = true;
     return;
   }
-  if (item.cover) {
+  const icon = item.icon || item.cover || '';
+  if (icon) {
     const img = document.createElement('img');
-    img.src = item.cover;
+    img.src = icon;
     img.alt = item.name;
     img.onerror = () => art.replaceChildren(Object.assign(document.createElement('span'), { className: 'initial', textContent: item.name.charAt(0).toUpperCase() }));
     art.replaceChildren(img);
-    $('backdrop').style.backgroundImage = `url("${item.cover}")`;
+    $('backdrop').style.backgroundImage = `url("${icon}")`;
   } else {
     art.replaceChildren(Object.assign(document.createElement('span'), { className: 'initial', textContent: item.name.charAt(0).toUpperCase() }));
     $('backdrop').style.backgroundImage = '';
@@ -1397,9 +1398,10 @@ function renderShelf() {
     cover.className = 'tile-cover';
     if (item._addTile) {
       cover.innerHTML = '<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#9dd3ff" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>';
-    } else if (item.cover) {
+    } else if (item.icon || item.cover) {
+      const src = item.icon || item.cover;
       const img = document.createElement('img');
-      img.src = item.cover;
+      img.src = src;
       img.alt = '';
       img.loading = 'lazy';
       img.onerror = () => cover.replaceChildren(Object.assign(document.createElement('span'), { className: 'initial', textContent: item.name.charAt(0).toUpperCase() }));

@@ -49,8 +49,8 @@ WaterConsole supports `.wac` packages (standard ZIP archives stored under `publi
 
 - `screen.html` (required) — screen entry point
 - `controller.html` (required) — controller entry point
-- `manifest.json` (optional) — metadata (`name`, `description`, `author`, `min`, `max`, `category`, `cover`, `screen`, `controller`)
-- `cover.png` / `cover.jpg` / `cover.svg` (optional) — game cover art
+- `manifest.json` (optional) — metadata (`name`, `description`, `author`, `min`, `max`, `category`, `icon`, `cover`, `screen`, `controller`)
+- `icon.png` / `icon.svg` (optional, preferred) or `cover.png` / `cover.svg` / `cover.jpg` / `cover.jpeg` / `cover.webp` — game icon/cover art. Priority: manifest `icon`/`cover` → `icon.png` → `icon.svg` → `cover.png` → `cover.svg` → other cover formats; if none, UI shows the first letter of the game name.
 - Any JS, CSS, audio, image, or `.wasm` assets referenced relatively
 
 `server.mjs` reads `.wac` archives directly in memory via `node:zlib` and serves them at `/wac/<slug>/screen.html` (so `<script src="../../airconsole.js"></script>` resolves cleanly). A sample package `public/games/color-rush.wac` is included.

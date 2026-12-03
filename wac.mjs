@@ -65,6 +65,15 @@ export function parseZip(buf) {
   return rawEntries;
 }
 
+function pickAsset(entries, manifest, keys, candidates) {
+  for (const key of keys) {
+    const v = manifest[key];
+    if (typeof v === 'string' && v && entries.has(v)) return v;
+  }
+  for (const c of candidates) if (entries.has(c)) return c;
+  return '';
+}
+
 export function buildWacMeta(slug, entries) {
   let manifest = {};
   if (entries.has('manifest.json')) {
@@ -76,14 +85,13 @@ export function buildWacMeta(slug, entries) {
   const screenRel = typeof manifest.screen === 'string' && entries.has(manifest.screen) ? manifest.screen : 'screen.html';
   if (!entries.has(screenRel)) throw new Error('Missing screen.html inside .wac');
 
-  let coverRel = '';
-  if (typeof manifest.cover === 'string' && entries.has(manifest.cover)) {
-    coverRel = manifest.cover;
-  } else {
-    for (const candidate of ['cover.png', 'cover.jpg', 'cover.jpeg', 'cover.webp', 'cover.svg']) {
-      if (entries.has(candidate)) { coverRel = candidate; break; }
-    }
-  }
+  // icon: manifest icon/cover -> icon.png/svg -> cover.png/svg -> other cover formats
+  const iconRel = pickAsset(entries, manifest, ['icon', 'cover'], [
+    'icon.png', 'icon.svg',
+    'cover.png', 'cover.svg',
+    'cover.jpg', 'cover.jpeg', 'cover.webp',
+  ]);
+  const icon = iconRel ? `wac/${slug}/${iconRel}` : '';
 
   return {
     id: `wac/${slug}/${screenRel}`,
@@ -93,7 +101,8 @@ export function buildWacMeta(slug, entries) {
     min: Number(manifest.min) || 1,
     max: manifest.max ? Number(manifest.max) : null,
     category: String(manifest.category || 'local'),
-    cover: coverRel ? `wac/${slug}/${coverRel}` : '',
+    icon,
+    cover: icon,
     screen: `wac/${slug}/${screenRel}`,
     landing: null,
     format: 'wac',
