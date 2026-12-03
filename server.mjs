@@ -4,7 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
+const baseDir = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(baseDir, 'public');
+const docsRoot = path.join(baseDir, 'docs');
 const catalogUrl = process.env.CATALOG_URL || 'https://www.airconsole.com/games';
 const catalog = { at: 0, games: [] };
 const types = {
@@ -14,6 +16,7 @@ const types = {
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.md': 'text/markdown; charset=utf-8',
 };
 
 async function games() {
@@ -106,6 +109,22 @@ export function createServer() {
     if (pathname === '/api/local-games') {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
       res.end(JSON.stringify({ games: await localGames() }));
+      return;
+    }
+    if (pathname === '/docs' || pathname === '/docs/') pathname = '/docs.html';
+    else if (pathname.startsWith('/docs/')) {
+      const docFile = path.resolve(docsRoot, '.' + pathname.slice('/docs'.length));
+      if (!docFile.startsWith(docsRoot + path.sep)) {
+        res.writeHead(403).end('forbidden');
+        return;
+      }
+      try {
+        const body = await fs.readFile(docFile);
+        res.writeHead(200, { 'content-type': types[path.extname(docFile)] || 'text/plain; charset=utf-8' });
+        res.end(body);
+      } catch {
+        res.writeHead(404).end('not found');
+      }
       return;
     }
     if (pathname === '/') pathname = '/screen.html';

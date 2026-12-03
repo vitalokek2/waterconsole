@@ -99,6 +99,16 @@ try {
   assert.equal(tw.status, 200);
   assert.match(await tw.text(), /^\(function \(Scratch\)/);
 
+  for (const docsPath of ['/docs', '/docs/']) {
+    const docsRes = await fetch(`http://127.0.0.1:${port}${docsPath}`);
+    assert.equal(docsRes.status, 200);
+    assert.match(docsRes.headers.get('content-type') || '', /text\/html/);
+    assert.match(await docsRes.text(), /WaterConsole/);
+  }
+  const mdRes = await fetch(`http://127.0.0.1:${port}/docs/architecture.md`);
+  assert.equal(mdRes.status, 200);
+  assert.match(await mdRes.text(), /Архитектура/);
+
   const localRes = await fetch(`http://127.0.0.1:${port}/api/local-games`);
   assert.equal(localRes.status, 200);
   const localJson = await localRes.json();
