@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#101418">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>WaterConsole — игры AirConsole с телефона</title>
 <meta name="description" content="WaterConsole — хост игр AirConsole. Запускайте игры на большом экране, а телефон подключайте как контроллер по WebRTC.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -506,6 +507,16 @@
   .player-title span { color: var(--on-surface-variant); font-size: 11px; }
   .player-room { color: var(--on-surface-variant); font-size: 11px; white-space: nowrap; }
   .player-room b { color: var(--primary); font-size: 12px; letter-spacing: 0.14em; }
+  .player-actions { display: flex; align-items: center; gap: 2px; }
+  .player.bar-hidden .player-top { display: none; }
+  .bar-peek {
+    position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+    z-index: 6; width: 40px; height: 40px; border: 0; border-radius: 50%;
+    background: rgba(13, 17, 22, 0.72); color: var(--on-surface-variant);
+    backdrop-filter: blur(8px); cursor: pointer; display: none; place-items: center;
+  }
+  .bar-peek:hover { color: var(--on-surface); background: rgba(13, 17, 22, 0.88); }
+  .player.bar-hidden .bar-peek { display: grid; }
   .stage { position: relative; flex: 1; min-height: 0; background: #000; }
   .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
   .game-loading {
@@ -600,6 +611,19 @@
   }
   .snack.show { opacity: 1; transform: translate(-50%, 0); }
 
+  .local-pad {
+    position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 150; width: min(360px, calc(100vw - 24px)); height: min(640px, calc(100dvh - 120px));
+    display: flex; flex-direction: column; border: 1px solid var(--outline);
+    border-radius: 24px; background: var(--surface-container); box-shadow: 0 24px 70px rgba(0,0,0,.55); overflow: hidden;
+  }
+  .local-pad[hidden] { display: none !important; }
+  .local-pad-head { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--outline-variant); font-size: 13px; color: var(--on-surface-variant); }
+  .local-pad-head strong { color: var(--on-surface); font-weight: 500; }
+  .local-pad-head span { font-size: 11px; margin-right: auto; }
+  .local-pad-head .icon-btn { width: 34px; height: 34px; }
+  .local-pad iframe { flex: 1; width: 100%; border: 0; background: #000; }
+
   @media (min-width: 700px) {
     .games { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
   }
@@ -664,6 +688,10 @@
     <div class="status connecting" id="status" role="status" aria-live="polite">
       <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Подключение…</span>
     </div>
+    <button class="btn ghost" id="padBtn" type="button" title="Геймпад на этом устройстве">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
+      <span class="btn-label">Геймпад</span>
+    </button>
     <button class="btn tonal" id="connectBtn" type="button">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>
@@ -746,14 +774,28 @@
 </main>
 
 <section class="player" id="player" hidden aria-label="Игра">
-  <div class="player-top">
+  <div class="player-top" id="playerTop">
     <button class="icon-btn" id="backBtn" type="button" aria-label="Выйти из игры">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
     </button>
     <div class="player-title"><strong id="playName">Игра</strong><span id="playMeta"></span></div>
     <div class="player-room">код <b id="playCode"></b></div>
+    <div class="player-actions">
+      <button class="icon-btn" id="playerPadBtn" type="button" aria-label="Геймпад" title="Геймпад на этом устройстве">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
+      </button>
+      <button class="icon-btn" id="barBtn" type="button" aria-label="Скрыть панель" title="Скрыть панель">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>
+      </button>
+      <button class="icon-btn" id="fsBtn" type="button" aria-label="Полный экран" title="Полный экран">
+        <svg id="fsIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>
+      </button>
+    </div>
   </div>
   <div class="stage">
+    <button class="bar-peek" id="barPeek" type="button" aria-label="Показать панель" title="Показать панель">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+    </button>
     <iframe id="frame" title="Игра AirConsole" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
     <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span>Загрузка игры…</span></div>
   </div>
@@ -807,8 +849,24 @@
   </div>
 </dialog>
 
+<aside class="local-pad" id="localPad" hidden aria-label="Локальный геймпад">
+  <div class="local-pad-head">
+    <strong>Геймпад</strong>
+    <span>этот ПК</span>
+    <button class="icon-btn small-icon" id="padClose" type="button" aria-label="Закрыть геймпад">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <iframe id="padFrame" title="Локальный контроллер" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write"></iframe>
+</aside>
+
 <div class="snack" id="snack" role="status" aria-live="polite"></div>
 
+<script>
+if (!new URLSearchParams(location.search).has('screen') && /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)) {
+  location.replace(location.pathname.replace(/[^/]*$/, '') + 'controller.html' + location.search + location.hash);
+}
+</script>
 <script>
 const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/[^/]*$/, '');
@@ -892,6 +950,31 @@ $('joinSheet').addEventListener('click', (e) => { if (e.target === $('joinSheet'
 $('sheetClose').onclick = () => $('sheet').close();
 $('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) $('sheet').close(); });
 $('backBtn').onclick = exitGame;
+const setBarHidden = (hidden) => { $('player').classList.toggle('bar-hidden', hidden); };
+$('barBtn').onclick = () => setBarHidden(true);
+$('barPeek').onclick = () => setBarHidden(false);
+const syncFsIcon = () => {
+  $('fsIcon').innerHTML = document.fullscreenElement
+    ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3m8 0v-3a2 2 0 0 1 2-2h3"/>'
+    : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/>';
+  $('fsBtn').title = document.fullscreenElement ? 'Выйти из полного экрана' : 'Полный экран';
+  $('fsBtn').setAttribute('aria-label', $('fsBtn').title);
+};
+$('fsBtn').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || (() => Promise.reject())).call(document.documentElement).catch(() => {});
+};
+document.addEventListener('fullscreenchange', syncFsIcon);
+const padUrl = base + 'controller.html?code=' + encodeURIComponent(code);
+const togglePad = (show) => {
+  const el = $('localPad');
+  const next = typeof show === 'boolean' ? show : el.hidden;
+  if (next && !$('padFrame').getAttribute('src')) $('padFrame').src = padUrl;
+  el.hidden = !next;
+};
+$('padBtn').onclick = () => togglePad();
+$('playerPadBtn').onclick = () => togglePad();
+$('padClose').onclick = () => togglePad(false);
 
 if (navigator.share) {
   $('copyBtn').textContent = 'Поделиться';
@@ -1082,6 +1165,8 @@ function exitGame() {
   $('gameLoading').hidden = true;
   $('frame').src = 'about:blank';
   $('player').hidden = true;
+  $('player').classList.remove('bar-hidden');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   document.body.classList.remove('playing');
   sendPeers({ type: 'ac', action: 'lobby', code });
 }

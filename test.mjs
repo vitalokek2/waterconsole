@@ -76,6 +76,11 @@ try {
   const sdk = await fetch(`http://127.0.0.1:${port}/airconsole.js`);
   assert.equal(sdk.status, 200);
 
+  const icon = await fetch(`http://127.0.0.1:${port}/icon.svg`);
+  assert.equal(icon.status, 200);
+  assert.match(icon.headers.get('content-type') || '', /image\/svg\+xml/);
+  assert.match(await icon.text(), /<svg/);
+
   const catalogRes = await fetch(`http://127.0.0.1:${port}/api/games`);
   assert.equal(catalogRes.status, 200);
   const { games } = await catalogRes.json();
