@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: https://vi2.hs.vc/abcd/waterconsole/sitemap.xml
