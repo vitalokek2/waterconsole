@@ -139,6 +139,18 @@ try {
   assert.equal(localRes.status, 200);
   const localJson = await localRes.json();
   assert.ok(Array.isArray(localJson.games) && localJson.games.some((g) => g.screen === 'demo/screen.html'));
+  assert.ok(localJson.games.some((g) => g.screen === 'wac/color-rush/screen.html' && g.format === 'wac'));
+
+  const wacScr = await fetch(`http://127.0.0.1:${port}/wac/color-rush/screen.html`);
+  assert.equal(wacScr.status, 200);
+  assert.match(await wacScr.text(), /Color Rush/);
+
+  const wacCtrl = await fetch(`http://127.0.0.1:${port}/wac/color-rush/controller.html`);
+  assert.equal(wacCtrl.status, 200);
+  assert.match(await wacCtrl.text(), /Color Rush Controller/);
+
+  const wacTrav = await fetch(`http://127.0.0.1:${port}/wac/color-rush/../secret`);
+  assert.ok(wacTrav.status === 403 || wacTrav.status === 404);
 
   const sdk = await fetch(`http://127.0.0.1:${port}/airconsole.js`);
   assert.equal(sdk.status, 200);

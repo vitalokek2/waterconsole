@@ -43,6 +43,18 @@ The lobby (`screen.html` and `console.html`) splits games into two tabs:
 - `http://` is upgraded to `https://` (except `localhost` and `127.0.0.1`).
 - Direct URLs in `/p?g=https://...` still launch even if `/api/games` is unavailable.
 
+## `.wac` Single-File Game Packages
+
+WaterConsole supports `.wac` packages (standard ZIP archives stored under `public/games/<slug>.wac` or uploaded directly via the **`+` → Upload `.wac file`** button). Everything lives in one file:
+
+- `screen.html` (required) — screen entry point
+- `controller.html` (required) — controller entry point
+- `manifest.json` (optional) — metadata (`name`, `description`, `author`, `min`, `max`, `category`, `cover`, `screen`, `controller`)
+- `cover.png` / `cover.jpg` / `cover.svg` (optional) — game cover art
+- Any JS, CSS, audio, image, or `.wasm` assets referenced relatively
+
+`server.mjs` reads `.wac` archives directly in memory via `node:zlib` and serves them at `/wac/<slug>/screen.html` (so `<script src="../../airconsole.js"></script>` resolves cleanly). A sample package `public/games/color-rush.wac` is included.
+
 ## Adding Your Own Local Game
 
 1. Place game files under `public/games/<slug>/` with:

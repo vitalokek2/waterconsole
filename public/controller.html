@@ -422,7 +422,7 @@
     <h1 id="waitTitle" data-i18n="ctrl_connecting">Connecting…</h1>
     <p class="muted" data-i18n="phone_room">Room</p>
     <div class="room-code" id="waitCode">-----</div>
-    <div class="qr-wrap"><div id="waitQr" class="qr" aria-label="QR-код для подключения"></div></div>
+    <div class="qr-wrap"><div id="waitQr" class="qr" aria-label="QR code"></div></div>
     <p class="muted" id="waitText" data-i18n="ctrl_wait_sub">Keep this page open. The game will start automatically.</p>
     <div class="conn" id="connState"><span class="dot" aria-hidden="true"></span><span id="connText" data-i18n="ctrl_searching">Searching screen</span></div>
     <button class="btn ghost" id="changeRoom" type="button" data-i18n="ctrl_other_room">Change room</button>
@@ -430,7 +430,7 @@
   <div class="lang-foot"><span data-i18n="footer_lang">Language</span><select id="langSelectWait" aria-label="Language"></select></div>
 </main>
 
-<main class="remote-view" id="remoteView" hidden aria-label="Пульт консоли">
+<main class="remote-view" id="remoteView" hidden aria-label="Console remote">
   <div class="remote-head">
     <div class="remote-pill"><b id="remoteCode">-----</b><span>·</span><span id="remotePlayer">Игрок</span></div>
     <button class="remote-room-btn" id="remoteRoomBtn" type="button" data-i18n="ctrl_other_room">Change room</button>
@@ -440,12 +440,12 @@
     <strong id="remoteFocusTitle" data-i18n="remote_choose">Select a game</strong>
   </div>
   <div class="remote-pad">
-    <div class="dpad" role="group" aria-label="Крестовина">
-      <button class="rbtn up" type="button" data-nav="up" aria-label="Вверх">▲</button>
-      <button class="rbtn left" type="button" data-nav="left" aria-label="Влево">◀</button>
-      <button class="rbtn center" type="button" data-nav="ok" aria-label="Ок">OK</button>
-      <button class="rbtn right" type="button" data-nav="right" aria-label="Вправо">▶</button>
-      <button class="rbtn down" type="button" data-nav="down" aria-label="Вниз">▼</button>
+    <div class="dpad" role="group" aria-label="D-pad">
+      <button class="rbtn up" type="button" data-nav="up" aria-label="Up">▲</button>
+      <button class="rbtn left" type="button" data-nav="left" aria-label="Left">◀</button>
+      <button class="rbtn center" type="button" data-nav="ok" aria-label="OK">OK</button>
+      <button class="rbtn right" type="button" data-nav="right" aria-label="Right">▶</button>
+      <button class="rbtn down" type="button" data-nav="down" aria-label="Down">▼</button>
     </div>
     <div class="remote-meta-btns">
       <button class="rbtn mini" type="button" data-nav="prev_page" data-i18n="remote_prev">← Page</button>
@@ -459,9 +459,9 @@
   </div>
 </main>
 
-<section class="game" id="gameView" hidden aria-label="Игра">
-  <iframe id="frame" title="Игра AirConsole" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
-  <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span data-i18n="ctrl_loading">Loading controller…</span></div>
+<section class="game" id="gameView" hidden aria-label="Game">
+  <iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
+  <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Game</strong><span data-i18n="ctrl_loading">Loading controller…</span></div>
   <div class="game-banner" id="gameBanner" hidden><span class="dot" aria-hidden="true"></span><span data-i18n="ctrl_banner_lost">Connection lost. Reconnecting…</span></div>
 </section>
 
@@ -580,7 +580,7 @@ function showGame(session) {
     $('frame').dataset.src = src;
     $('frame').src = src;
     $('gameLoading').hidden = false;
-    $('loadingName').textContent = session.gameName || 'Игра';
+    $('loadingName').textContent = session.gameName || 'Game';
     clearTimeout(state.loadingTimer);
     state.loadingTimer = setTimeout(() => { $('gameLoading').hidden = true; }, 10000);
   }

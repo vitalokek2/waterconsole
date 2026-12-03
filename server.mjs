@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { buildWacMeta, loadWac, parseZip } from './wac.mjs';
 
 const baseDir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(baseDir, 'public');
@@ -12,10 +13,22 @@ const catalog = { at: 0, games: [], inflight: null };
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.wasm': 'application/wasm',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.txt': 'text/plain; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
   '.md': 'text/markdown; charset=utf-8',
 };
 
@@ -84,8 +97,21 @@ async function localGames() {
       }
     } catch {}
   };
-  await addDir(root, '', 'WaterConsole', 'Встроенная игра WaterConsole.');
-  await addDir(path.join(root, 'games'), 'games/', 'WaterConsole', 'Локальная игра на сервере WaterConsole.');
+  await addDir(root, '', 'WaterConsole', 'Built-in WaterConsole game.');
+  const gamesDir = path.join(root, 'games');
+  await addDir(gamesDir, 'games/', 'WaterConsole', 'Local game on WaterConsole.');
+  try {
+    const entries = await fs.readdir(gamesDir, { withFileTypes: true });
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!entry.isFile() || !entry.name.endsWith('.wac')) continue;
+      const slug = entry.name.slice(0, -4);
+      if (!/^[a-z0-9_-]+$/i.test(slug)) continue;
+      try {
+        const wac = await loadWac(path.join(gamesDir, entry.name), slug);
+        list.push(wac.meta);
+      } catch {}
+    }
+  } catch {}
   return list;
 }
 
@@ -119,6 +145,58 @@ export function createServer() {
       res.end(JSON.stringify({ games: await localGames() }));
       return;
     }
+    if (pathname === '/api/wac' && req.method === 'POST') {
+      try {
+        const maxBytes = 50 * 1024 * 1024;
+        const chunks = [];
+        let total = 0;
+        for await (const chunk of req) {
+          total += chunk.length;
+          if (total > maxBytes) {
+            res.writeHead(413, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'too_large' }));
+            return;
+          }
+          chunks.push(chunk);
+        }
+        const buf = Buffer.concat(chunks);
+        const reqUrl = new URL(req.url, 'http://localhost');
+        const rawName = (reqUrl.searchParams.get('name') || 'game').replace(/\.wac$/i, '');
+        const slug = rawName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || ('game-' + Date.now());
+        const entries = parseZip(buf);
+        const meta = buildWacMeta(slug, entries);
+        const gamesDir = path.join(root, 'games');
+        await fs.mkdir(gamesDir, { recursive: true });
+        await fs.writeFile(path.join(gamesDir, slug + '.wac'), buf);
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, game: meta }));
+      } catch (e) {
+        res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify({ error: e.message || 'invalid_wac' }));
+      }
+      return;
+    }
+    if (pathname.startsWith('/wac/')) {
+      const rest = pathname.slice('/wac/'.length);
+      const slash = rest.indexOf('/');
+      const slug = slash === -1 ? rest : rest.slice(0, slash);
+      const rel = path.posix.normalize((slash === -1 ? 'screen.html' : rest.slice(slash + 1) || 'screen.html').replace(/^\/+/, ''));
+      if (!/^[a-z0-9_-]+$/i.test(slug) || !rel || rel === '..' || rel.startsWith('../')) {
+        res.writeHead(403).end('forbidden');
+        return;
+      }
+      try {
+        const wac = await loadWac(path.join(root, 'games', slug + '.wac'), slug);
+        const body = wac.entries.get(rel);
+        if (!body) { res.writeHead(404).end('not found'); return; }
+        res.writeHead(200, {
+          'content-type': types[path.posix.extname(rel).toLowerCase()] || 'application/octet-stream',
+          'cache-control': 'no-cache',
+        });
+        res.end(body);
+      } catch {
+        res.writeHead(404).end('not found');
+      }
+      return;
+    }
     if (pathname === '/docs' || pathname === '/docs/') pathname = '/docs.html';
     else if (pathname.startsWith('/docs/')) {
       const docFile = path.resolve(docsRoot, '.' + pathname.slice('/docs'.length));
@@ -146,7 +224,7 @@ export function createServer() {
     }
     try {
       const body = await fs.readFile(file);
-      res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
+      res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
       res.end(body);
     } catch {
       res.writeHead(404).end('not found');

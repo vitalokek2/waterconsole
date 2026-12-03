@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#101418">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>WaterConsole — AirConsole games on your phone</title>
-<meta name="description" content="WaterConsole — хост игр AirConsole. Запускайте игры на большом экране, а телефон подключайте как контроллер по WebRTC.">
+<meta name="description" content="WaterConsole — AirConsole-compatible game host. Play games on the big screen and connect phones as WebRTC controllers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
@@ -609,7 +609,7 @@
   .player-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
   .player-title strong { overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
   .player-title span { color: var(--on-surface-variant); font-size: 11px; }
-  .player-room { color: var(--on-surface-variant); font-size: 11px; white-space: nowrap; }
+  .player-room { display: inline-flex; align-items: baseline; gap: 6px; color: var(--on-surface-variant); font-size: 11px; white-space: nowrap; }
   .player-room b { color: var(--primary); font-size: 12px; letter-spacing: 0.14em; }
   .player-actions { display: flex; align-items: center; gap: 2px; }
   .player.bar-hidden .player-top { display: none; }
@@ -785,7 +785,7 @@
 <body>
 <header class="app-bar">
   <div class="app-bar-inner">
-    <a class="brand" href="./" aria-label="WaterConsole — на главную">
+    <a class="brand" href="./" aria-label="WaterConsole">
       <svg class="logo-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M2.5 14.5c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         <path d="M2.5 9c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
@@ -796,11 +796,11 @@
     <div class="status connecting" id="status" role="status" aria-live="polite">
       <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText" data-i18n="status_connecting">Connecting…</span>
     </div>
-    <button class="icon-btn" id="qrTopBtn" type="button" aria-label="Показать QR-код" title="Показать QR-код">
+    <button class="icon-btn" id="qrTopBtn" type="button" aria-label="Show QR code" data-i18n-title="title_qr" title="Show QR code">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1"/></svg>
     </button>
-    <a class="btn ghost" href="console" title="Режим консоли (управление с телефона)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 17v3"/></svg><span class="btn-label" data-i18n="nav_console">Console</span></a>
-    <button class="btn ghost" id="padBtn" type="button" title="Геймпад на этом устройстве">
+    <a class="btn ghost" href="console" data-i18n-title="nav_console" title="Console"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 17v3"/></svg><span class="btn-label" data-i18n="nav_console">Console</span></a>
+    <button class="btn ghost" id="padBtn" type="button" data-i18n-title="nav_gamepad" title="Gamepad">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
       <span class="btn-label" data-i18n="nav_gamepad">Gamepad</span>
     </button>
@@ -861,7 +861,7 @@
   </section>
 
   <section class="catalog wrap" id="catalogSection">
-    <div class="tabs" role="tablist" aria-label="Каталог игр">
+    <div class="tabs" role="tablist" aria-label="Game catalog">
       <button class="tab active" id="tabAir" type="button" role="tab" aria-selected="true">AirConsole</button>
       <button class="tab" id="tabWater" type="button" role="tab" aria-selected="false">WaterConsole</button>
     </div>
@@ -886,7 +886,7 @@
       <div class="game-card skeleton" aria-hidden="true"><div class="cover"></div><div class="game-body"><div class="line"></div><div class="line short"></div></div></div>
       <div class="game-card skeleton" aria-hidden="true"><div class="cover"></div><div class="game-body"><div class="line"></div><div class="line short"></div></div></div>
     </div>
-    <nav class="pager" id="pager" aria-label="Страницы каталога" hidden></nav>
+    <nav class="pager" id="pager" aria-label="Catalog pages" hidden></nav>
     <div class="empty" id="empty" hidden>
       <strong data-i18n="empty_title">Nothing found</strong>
       <span data-i18n="empty_sub">Try another title or category.</span>
@@ -903,46 +903,46 @@
   </footer>
 </main>
 
-<section class="player" id="player" hidden aria-label="Игра">
+<section class="player" id="player" hidden aria-label="Game">
   <div class="player-top" id="playerTop">
-    <button class="icon-btn" id="backBtn" type="button" aria-label="Выйти из игры">
+    <button class="icon-btn" id="backBtn" type="button" aria-label="Exit game" data-i18n-title="title_back_lobby" title="Exit game">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
     </button>
-    <div class="player-title"><strong id="playName">Игра</strong><span id="playMeta"></span></div>
+    <div class="player-title"><strong id="playName">Game</strong><span id="playMeta"></span></div>
     <div class="player-room"><span data-i18n="code_prefix">code</span> <b id="playCode"></b></div>
     <div class="player-actions">
-      <button class="icon-btn" id="qrBtn" type="button" aria-label="Показать QR-код" title="Показать QR-код">
+      <button class="icon-btn" id="qrBtn" type="button" aria-label="Show QR code" data-i18n-title="title_qr" title="Show QR code">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1"/></svg>
       </button>
-      <button class="icon-btn" id="playerPadBtn" type="button" aria-label="Геймпад" title="Геймпад на этом устройстве">
+      <button class="icon-btn" id="playerPadBtn" type="button" aria-label="Gamepad" data-i18n-title="nav_gamepad" title="Gamepad">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
       </button>
-      <button class="icon-btn" id="popBtn" type="button" aria-label="Открыть игру в отдельном окне" title="Открыть игру в отдельном окне">
+      <button class="icon-btn" id="popBtn" type="button" aria-label="Open game in separate window" data-i18n-title="title_pop_game" title="Open game in separate window">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
       </button>
-      <button class="icon-btn" id="barBtn" type="button" aria-label="Скрыть панель" title="Скрыть панель">
+      <button class="icon-btn" id="barBtn" type="button" aria-label="Hide bar" data-i18n-title="title_hide_bar" title="Hide bar">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>
       </button>
-      <button class="icon-btn" id="fsBtn" type="button" aria-label="Полный экран" title="Полный экран">
+      <button class="icon-btn" id="fsBtn" type="button" aria-label="Fullscreen" data-i18n-title="fs_enter" title="Fullscreen">
         <svg id="fsIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/></svg>
       </button>
     </div>
   </div>
   <div class="stage">
-    <button class="bar-peek" id="barPeek" type="button" aria-label="Показать панель" title="Показать панель">
+    <button class="bar-peek" id="barPeek" type="button" aria-label="Show bar" data-i18n-title="title_show_bar" title="Show bar">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
     </button>
-    <iframe id="frame" title="Игра AirConsole" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
-    <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span data-i18n="loading_game">Loading game…</span></div>
+    <iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
+    <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Game</strong><span data-i18n="loading_game">Loading game…</span></div>
     <div class="game-loading" id="hostActive" hidden><strong data-i18n="host_window_title">Game in separate window</strong><span data-i18n="host_window_sub">Close the popup window or return the game here</span><button class="btn tonal small" id="hostReturnBtn" type="button" style="margin-top:10px" data-i18n="host_return_btn">Return here</button></div>
   </div>
 </section>
 
-<dialog id="sheet" aria-label="Об игре">
+<dialog id="sheet" aria-label="About game">
   <div class="sheet-card">
     <div class="sheet-cover">
       <img id="sheetCover" alt="">
-      <button class="icon-btn sheet-close" id="sheetClose" type="button" aria-label="Закрыть">
+      <button class="icon-btn sheet-close" id="sheetClose" type="button" aria-label="Close">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
       <span class="players-badge" id="sheetPlayers"></span>
@@ -965,7 +965,7 @@
   </div>
 </dialog>
 
-<dialog id="addGameSheet" aria-label="Добавить игру">
+<dialog id="addGameSheet" aria-label="Add game">
   <div class="sheet-card join-card">
     <form class="add-body" id="addGameForm" novalidate>
       <h2 data-i18n="add_game_title">Add game</h2>
@@ -978,6 +978,10 @@
         <span data-i18n="add_game_name_label">Title (optional)</span>
         <input id="addGameName" type="text" data-i18n-placeholder="add_game_name_ph" placeholder="My game" autocomplete="off">
       </label>
+      <div class="add-field" style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+        <input id="wacFileInput" type="file" accept=".wac,application/zip" hidden>
+        <button class="btn tonal small" id="wacUploadBtn" type="button" data-i18n="wac_upload_btn">Upload .wac file</button>
+      </div>
       <p class="add-error" id="addGameError" hidden></p>
       <div class="add-actions">
         <button class="btn ghost" id="addGameCancel" type="button" data-i18n="cancel_btn">Cancel</button>
@@ -988,20 +992,20 @@
   </div>
 </dialog>
 
-<dialog id="joinSheet" aria-label="Подключить телефон">
+<dialog id="joinSheet" aria-label="Connect phone">
   <div class="sheet-card join-card">
     <div class="join-body">
       <h2 data-i18n="join_title">Connect your phone</h2>
       <p data-i18n="join_sub">Your phone becomes a controller. No app needed.</p>
       <div class="big-code" id="joinCode">-----</div>
-      <div class="qr-wrap"><div id="joinQr" class="qr" aria-label="QR-код для подключения"></div></div>
+      <div class="qr-wrap"><div id="joinQr" class="qr" aria-label="QR code"></div></div>
       <div class="join-steps">
         <div class="join-step"><b>1</b><span data-i18n="join_step_1">Open the link on your phone</span></div>
         <div class="join-step"><b>2</b><span data-i18n="join_step_2">Enter the room code or open the link with code</span></div>
         <div class="join-step"><b>3</b><span data-i18n="join_step_3">Control the game right from your phone screen</span></div>
       </div>
       <div class="link-row">
-        <input id="controllerLink" readonly aria-label="Ссылка на контроллер">
+        <input id="controllerLink" readonly aria-label="Controller link">
         <button class="btn tonal" id="joinCopy" type="button" data-i18n="copy_btn">Copy</button>
       </div>
       <div class="join-actions">
@@ -1012,18 +1016,18 @@
   </div>
 </dialog>
 
-<aside class="local-pad" id="localPad" hidden aria-label="Локальный геймпад">
+<aside class="local-pad" id="localPad" hidden aria-label="Local gamepad">
   <div class="local-pad-head">
     <strong data-i18n="local_pad_title">Gamepad</strong>
     <span data-i18n="local_pad_pc">this PC</span>
-    <button class="icon-btn small-icon" id="padPopBtn" type="button" aria-label="Открыть контроллер в окне" title="Открыть контроллер в окне">
+    <button class="icon-btn small-icon" id="padPopBtn" type="button" aria-label="Open controller in window" data-i18n-title="title_pop_pad" title="Open controller in window">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
     </button>
-    <button class="icon-btn small-icon" id="padClose" type="button" aria-label="Закрыть геймпад">
+    <button class="icon-btn small-icon" id="padClose" type="button" aria-label="Close gamepad">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
     </button>
   </div>
-  <iframe id="padFrame" title="Локальный контроллер" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write"></iframe>
+  <iframe id="padFrame" title="Local controller" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write"></iframe>
 </aside>
 
 <div class="snack" id="snack" role="status" aria-live="polite"></div>
@@ -1163,7 +1167,7 @@ const syncFsIcon = () => {
   $('fsIcon').innerHTML = document.fullscreenElement
     ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3m8 0v-3a2 2 0 0 1 2-2h3"/>'
     : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/>';
-  $('fsBtn').title = document.fullscreenElement ? 'Выйти из полного экрана' : 'Полный экран';
+  $('fsBtn').title = document.fullscreenElement ? t('fs_exit') : t('fs_enter');
   $('fsBtn').setAttribute('aria-label', $('fsBtn').title);
 };
 $('fsBtn').onclick = () => {
@@ -1577,11 +1581,11 @@ function parseGameInput(value, depth = 0) {
     const playPath = playMatch[1].replace(/\/+$/, '');
     const hit = state.games.find((g) => g.landing && normPath(g.landing) === playPath);
     if (hit) return { game: hit };
-    return { error: state.games.length ? 'Эта игра не найдена в каталоге AirConsole.' : 'Каталог недоступен — вставьте прямую ссылку на screen.html' };
+    return { error: state.games.length ? t('err_not_in_catalog') : t('err_catalog_offline_url') };
   }
 
   if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^https?:/i.test(raw)) {
-    return { error: 'Некорректная ссылка на игру' };
+    return { error: t('err_bad_link') };
   }
 
   let candidate = raw;
@@ -1599,14 +1603,14 @@ function parseGameInput(value, depth = 0) {
   } else if (/^(?:localhost(:\d+)?|[a-z0-9-]+\.(?:com|net|org|io|dev|app|gg|me|ru|de|ch|uk|us|co|xyz|site|game|games|online|fun|tv)(?::\d+)?)$/i.test(raw)) {
     candidate = (/^localhost(:\d+)?$/i.test(raw) ? 'http://' : 'https://') + raw;
   } else {
-    return { error: state.games.length ? 'Игра с таким ID не найдена' : 'Каталог недоступен — не удалось открыть игру по ID' };
+    return { error: state.games.length ? t('err_id_not_found') : t('err_id_offline') };
   }
 
   let parsed;
-  try { parsed = new URL(candidate); } catch { return { error: 'Некорректная ссылка на игру' }; }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return { error: 'Некорректная ссылка на игру' };
+  try { parsed = new URL(candidate); } catch { return { error: t('err_bad_link') }; }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return { error: t('err_bad_link') };
   if (!parsed.hostname || (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost')) {
-    return { error: 'Некорректная ссылка на игру' };
+    return { error: t('err_bad_link') };
   }
   const isLocal = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
   if (parsed.protocol === 'http:' && (!isLocal || location.protocol === 'https:')) parsed.protocol = 'https:';
@@ -1621,7 +1625,7 @@ function parseGameInput(value, depth = 0) {
   const folder = parts.length > 1 ? parts[parts.length - 2] : parsed.hostname;
   let name = folder || parsed.hostname;
   try { name = decodeURIComponent(name); } catch {}
-  return { game: { id: screen, name, screen, category: '', min: 1, max: null, description: 'Игра по внешней ссылке', author: '' } };
+  return { game: { id: screen, name, screen, category: '', min: 1, max: null, description: t('ext_game_desc'), author: '' } };
 }
 
 function openGameInput(value) {
@@ -1705,6 +1709,34 @@ $('addGameCancel').onclick = () => $('addGameSheet').close();
 $('addGameSheet').addEventListener('click', (e) => { if (e.target === $('addGameSheet')) $('addGameSheet').close(); });
 $('addGameForm').addEventListener('submit', (e) => { e.preventDefault(); saveAddedGame(false); });
 $('addAndPlayBtn').onclick = () => saveAddedGame(true);
+$('wacUploadBtn').onclick = () => $('wacFileInput').click();
+$('wacFileInput').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  $('addGameError').hidden = true;
+  $('wacUploadBtn').disabled = true;
+  $('wacUploadBtn').textContent = t('wac_uploading');
+  try {
+    const res = await fetch(base + 'api/wac?name=' + encodeURIComponent(file.name), {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: file,
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || 'upload');
+    await loadLocalGames();
+    $('addGameSheet').close();
+    setTab('waterconsole');
+    snack(t('wac_added', { name: data.game.name }));
+  } catch {
+    $('addGameError').hidden = false;
+    $('addGameError').textContent = t('wac_bad_file');
+  } finally {
+    $('wacUploadBtn').disabled = false;
+    $('wacUploadBtn').textContent = t('wac_upload_btn');
+    e.target.value = '';
+  }
+});
 
 function visibleGames() {
   const q = state.query.trim().toLowerCase();
@@ -1860,7 +1892,7 @@ async function loadLocalGames() {
     state.localGames = [{
       id: 'demo/screen.html',
       name: 'Demo (Ping / Pong)',
-      description: 'Встроенная демо-игра WaterConsole для проверки экрана и контроллеров.',
+      description: t('demo_desc'),
       author: 'WaterConsole',
       min: 1,
       max: null,
