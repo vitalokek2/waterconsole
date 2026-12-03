@@ -634,6 +634,7 @@
     .hero { grid-template-columns: 1fr; padding-top: 40px; }
     .hero-art { display: none; }
     .lead { max-width: 620px; }
+    #padBtn, #playerPadBtn { display: none; }
   }
   @media (max-width: 620px) {
     :root { --bar-h: 64px; }    .app-bar { padding: 0 16px; }
@@ -863,11 +864,6 @@
 <div class="snack" id="snack" role="status" aria-live="polite"></div>
 
 <script>
-if (!new URLSearchParams(location.search).has('screen') && /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)) {
-  location.replace(location.pathname.replace(/[^/]*$/, '') + 'controller.html' + location.search + location.hash);
-}
-</script>
-<script>
 const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/[^/]*$/, '');
 const code = (location.hash.slice(1).match(/^[a-z0-9]{4,8}$/i) || [Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('')])[0].toUpperCase();
@@ -942,6 +938,7 @@ $('playCode').textContent = code;
 $('copyBtn').onclick = () => toastCopy(controllerUrl);
 $('joinCopy').onclick = () => toastCopy(controllerUrl);
 $('connectBtn').onclick = () => {
+  if (matchMedia('(max-width: 880px)').matches) { location.href = controllerUrl; return; }
   $('joinSheet').showModal();
   requestAnimationFrame(() => { $('controllerLink').scrollLeft = 0; });
 };
