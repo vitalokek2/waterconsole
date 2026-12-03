@@ -26,9 +26,17 @@ const port = 39000 + Math.floor(Math.random() * 1000);
 const child = spawn(process.execPath, ['server.mjs'], {
   cwd: new URL('.', import.meta.url).pathname,
   env: { ...process.env, PORT: String(port), CATALOG_URL: `http://127.0.0.1:${catalogPort}/games` },
-  stdio: 'ignore',
+  stdio: ['ignore', 'pipe', 'pipe'],
 });
-await new Promise((r) => setTimeout(r, 300));
+await new Promise((resolve, reject) => {
+  let out = '';
+  child.stdout.on('data', (d) => {
+    out += d.toString();
+    if (out.includes('waterconsole:')) resolve();
+  });
+  child.on('exit', (code) => reject(new Error('server exited early: ' + code)));
+  setTimeout(() => reject(new Error('server start timeout')), 5000);
+});
 
 try {
   const url = `ws://127.0.0.1:${port}/signal`;
@@ -74,6 +82,7 @@ try {
   assert.equal(JSON.parse(screen2Event.data).type, 'peer');
   screen2.close();
   phone3.close();
+  await Promise.all([once(screen2, 'close'), once(phone3, 'close')]);
 
   const page = await fetch(`http://127.0.0.1:${port}/`);
   assert.equal(page.status, 200);
@@ -137,8 +146,11 @@ try {
   phone2.close();
   phone.close();
   screen.close();
+  await Promise.all([once(phone2, 'close'), once(phone, 'close'), once(screen, 'close')]);
   console.log('ok: signaling, static pages, catalog normalization');
 } finally {
   child.kill();
+  await once(child, 'exit').catch(() => {});
+  fakeCatalog.closeAllConnections?.();
   fakeCatalog.close();
 }
