@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import http from 'node:http';
+
+const fakeCatalog = http.createServer((req, res) => {
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({
+    'b.game': {
+      name: 'B Game', description: 'Second', author: 'Studio B', players_min: 2, players_max: 4,
+      category: 'pvp', cover: '//img.example/b.jpg', live: 'http://game.example/b/',
+      landing_url: '/play/b', ranking: 2, is_available: true,
+    },
+    'a.game': {
+      name: 'A Game', description: 'First', author: 'Studio A', players_min: 1, players_max: null,
+      category: 'coop', cover: 'https://img.example/a.jpg', live: 'https://game.example/a',
+      landing_url: '/play/a', ranking: 1, is_available: true,
+    },
+    'hidden.game': { name: 'Hidden', live: 'https://game.example/hidden/', is_available: false },
+  }));
+});
+await new Promise((r) => fakeCatalog.listen(0, '127.0.0.1', r));
+const catalogPort = fakeCatalog.address().port;
+
+const port = 39000 + Math.floor(Math.random() * 1000);
+const child = spawn(process.execPath, ['server.mjs'], {
+  cwd: new URL('.', import.meta.url).pathname,
+  env: { ...process.env, PORT: String(port), CATALOG_URL: `http://127.0.0.1:${catalogPort}/games` },
+  stdio: 'ignore',
+});
+await new Promise((r) => setTimeout(r, 300));
+
+try {
+  const url = `ws://127.0.0.1:${port}/signal`;
+  const screen = new WebSocket(url);
+  const phone = new WebSocket(url);
+  await Promise.all([once(screen, 'open'), once(phone, 'open')]);
+
+  screen.send(JSON.stringify({ type: 'hello', role: 'screen', code: 'TEST' }));
+  phone.send(JSON.stringify({ type: 'hello', role: 'controller', code: 'TEST' }));
+  const [screenEvent] = await once(screen, 'message');
+  const peer = JSON.parse(screenEvent.data);
+  assert.equal(peer.type, 'peer');
+
+  const gotAnswer = once(phone, 'message');
+  screen.send(JSON.stringify({ type: 'signal', to: peer.id, data: { type: 'offer', sdp: 'x' } }));
+  const [phoneEvent] = await gotAnswer;
+  assert.equal(JSON.parse(phoneEvent.data).data.sdp, 'x');
+
+  const phone2 = new WebSocket(url);
+  await once(phone2, 'open');
+  phone2.send(JSON.stringify({ type: 'hello', role: 'controller', code: 'TEST' }));
+  const [screenEvent2] = await once(screen, 'message');
+  assert.equal(JSON.parse(screenEvent2.data).type, 'peer');
+
+  const phone3 = new WebSocket(url);
+  await once(phone3, 'open');
+  phone3.send(JSON.stringify({ type: 'hello', role: 'controller', code: 'LATE' }));
+  const screen2 = new WebSocket(url);
+  await once(screen2, 'open');
+  screen2.send(JSON.stringify({ type: 'hello', role: 'screen', code: 'LATE' }));
+  const [screen2Event] = await once(screen2, 'message');
+  assert.equal(JSON.parse(screen2Event.data).type, 'peer');
+  screen2.close();
+  phone3.close();
+
+  const page = await fetch(`http://127.0.0.1:${port}/`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  assert.match(await page.text(), /WaterConsole/);
+
+  const controller = await fetch(`http://127.0.0.1:${port}/controller.html`);
+  assert.equal(controller.status, 200);
+  assert.match(await controller.text(), /WaterConsole/);
+
+  const sdk = await fetch(`http://127.0.0.1:${port}/airconsole.js`);
+  assert.equal(sdk.status, 200);
+
+  const catalogRes = await fetch(`http://127.0.0.1:${port}/api/games`);
+  assert.equal(catalogRes.status, 200);
+  const { games } = await catalogRes.json();
+  assert.deepEqual(games.map((g) => g.name), ['A Game', 'B Game']);
+  assert.equal(games[0].screen, 'https://game.example/a/screen.html');
+  assert.equal(games[1].screen, 'https://game.example/b/screen.html');
+  assert.equal(games[1].cover, 'https://img.example/b.jpg');
+  assert.equal(games[1].max, 4);
+
+  phone2.close();
+  phone.close();
+  screen.close();
+  console.log('ok: signaling, static pages, catalog normalization');
+} finally {
+  child.kill();
+  fakeCatalog.close();
+}

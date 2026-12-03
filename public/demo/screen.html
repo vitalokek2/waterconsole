@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>demo game — screen</title>
+<script src="../airconsole.js"></script>
+<style>body{font:14px system-ui;margin:8px}#log div{border-bottom:1px solid #eee;padding:3px}</style>
+<h4>Screen</h4>
+<button id="ping">Broadcast ping</button>
+<div id="log"></div>
+<script>
+const ac = new AirConsole();
+const log = (s) => { const d = document.createElement('div'); d.textContent = s; document.getElementById('log').append(d); };
+ac.onReady = (code) => log('ready: ' + code);
+ac.onConnect = (id) => log('connect: ' + id);
+ac.onDisconnect = (id) => log('disconnect: ' + id);
+ac.onMessage = (id, data) => log('message from ' + id + ': ' + JSON.stringify(data));
+document.getElementById('ping').onclick = () => ac.broadcast({ ping: Date.now() });
+</script>

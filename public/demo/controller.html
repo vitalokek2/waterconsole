@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>demo game — controller</title>
+<script src="../airconsole.js"></script>
+<style>body{font:14px system-ui;margin:8px}</style>
+<h4>Controller</h4>
+<button id="pong">Send pong</button>
+<div id="log"></div>
+<script>
+const ac = new AirConsole();
+const log = (s) => { const d = document.createElement('div'); d.textContent = s; document.getElementById('log').append(d); };
+ac.onReady = (code) => log('ready: ' + code);
+ac.onMessage = (id, data) => log('message from ' + id + ': ' + JSON.stringify(data));
+document.getElementById('pong').onclick = () => ac.message(AirConsole.SCREEN, { pong: Date.now() });
+</script>

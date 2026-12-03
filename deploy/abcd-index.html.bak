@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FEF7FF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141218" media="(prefers-color-scheme: dark)">
+<title>Проекты · vi2</title>
+<link rel="icon" type="image/svg+xml" href="./deck/icon.svg">
+<link rel="icon" type="image/svg+xml" href="./io/icon.svg">
+<style>
+  :root {
+    --primary: #6750A4;
+    --primary-container: #EADDFF;
+    --surface: #FEF7FF;
+    --surface-container-low: #F7F2FA;
+    --surface-container: #F3EDF7;
+    --on-surface: #1D1B20;
+    --on-surface-variant: #49454F;
+    --outline-variant: #CAC4D0;
+    --glow: rgba(103, 80, 164, 0.07);
+    --font: "Roboto Flex", "Roboto", "Google Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary: #D0BCFF;
+      --primary-container: #4F378B;
+      --surface: #141218;
+      --surface-container-low: #1D1B20;
+      --surface-container: #211F26;
+      --on-surface: #E6E0E9;
+      --on-surface-variant: #CAC4D0;
+      --outline-variant: #49454F;
+      --glow: rgba(208, 188, 255, 0.06);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(120% 55% at 50% -10%, var(--glow), transparent 70%),
+      var(--surface);
+    color: var(--on-surface);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    padding: 32px 20px 56px;
+  }
+  .wrap { width: min(100%, 760px); margin: 0 auto; }
+  h1 { margin: 8px 0 6px; font-size: 28px; font-weight: 500; letter-spacing: 0.1px; }
+  .sub { margin: 0 0 28px; font-size: 14px; color: var(--on-surface-variant); letter-spacing: 0.25px; }
+  .grid {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  }
+  a.card { color: inherit; text-decoration: none; }
+  .card {
+    background: var(--surface-container-low);
+    border-radius: 24px;
+    padding: 22px 20px;
+    min-height: 132px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .circle {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, var(--primary-container), var(--surface-container) 80%);
+  }
+  .card-icon { width: 40px; height: 40px; border-radius: 13px; }
+  .card .label { font-size: 15px; font-weight: 500; }
+  .card .hint { font-size: 13px; color: var(--on-surface-variant); }
+  .empty {
+    margin-top: 14px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 24px;
+    padding: 28px 22px;
+    font-size: 14px;
+    color: var(--on-surface-variant);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Проекты</h1>
+    <p class="sub">Проекты и сервисы vi2</p>
+
+    <div class="grid">
+      <a class="card" href="./waterconsole/">
+        <div class="circle" aria-hidden="true"></div>
+        <div>
+          <div class="label">WaterConsole</div>
+          <div class="hint">AirConsole-хост · играть →</div>
+        </div>
+      </a>
+      <a class="card" href="./deck/">
+        <img class="card-icon" src="./deck/icon.svg" alt="" width="40" height="40">
+        <div>
+          <div class="label">Доска объявлений</div>
+          <div class="hint">deck · публичная →</div>
+        </div>
+      </a>
+      <a class="card" href="./io/">
+        <div class="circle" aria-hidden="true"></div>
+        <div>
+          <div class="label">viarena.io</div>
+          <div class="hint">.io · играть →</div>
+        </div>
+      </a>
+    </div>
+  </main>
+</body>
+</html>

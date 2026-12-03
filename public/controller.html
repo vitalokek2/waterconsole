@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101418">
+<title>WaterConsole — контроллер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --primary: #9dd3ff;
+    --on-primary: #00344f;
+    --primary-container: #0b4f73;
+    --on-primary-container: #cde9ff;
+    --surface: #101418;
+    --surface-container-low: #171c21;
+    --surface-container: #1c2228;
+    --surface-container-high: #222930;
+    --on-surface: #e2e8ee;
+    --on-surface-variant: #a9b4bf;
+    --outline: #3a444e;
+    --outline-variant: #2a333b;
+    --error: #ffb4ab;
+    --good: #7ddba4;
+    --font: "Roboto Flex", "Roboto", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background:
+      radial-gradient(90% 50% at 50% -10%, rgba(77, 163, 214, 0.17), transparent 70%),
+      var(--surface);
+    color: var(--on-surface);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+  .view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .brand .thin { color: var(--on-surface-variant); font-weight: 400; }
+  .logo-mark {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #bde8ff, #62b9e6 48%, #2e86b8);
+    color: #043149;
+  }
+  .card {
+    width: min(100%, 390px);
+    padding: 26px 24px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 28px;
+    background: linear-gradient(160deg, rgba(28, 34, 40, 0.96), rgba(23, 28, 33, 0.92));
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+  }
+  h1 { margin: 0 0 8px; font-size: 25px; font-weight: 500; letter-spacing: -0.02em; }
+  .muted { margin: 0; color: var(--on-surface-variant); font-size: 13px; line-height: 1.55; }
+  .field { display: block; margin: 22px 0 14px; }
+  .field span { display: block; margin: 0 0 6px 2px; color: var(--on-surface-variant); font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; }
+  .field input {
+    width: 100%;
+    height: 58px;
+    padding: 0 18px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 16px;
+    outline: 0;
+    background: var(--surface-container-low);
+    color: var(--primary);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-align: center;
+    text-transform: uppercase;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .field input::placeholder { color: #5e6a75; letter-spacing: 0.18em; }
+  .field input:focus { border-color: var(--primary); background: var(--surface-container); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 48px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--surface-container-high);
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn.filled { background: var(--primary); color: var(--on-primary); }
+  .btn.ghost { background: transparent; color: var(--on-surface-variant); height: 40px; font-size: 13px; }
+  .btn:active { transform: scale(0.99); }
+  .error { margin: 12px 0 0; color: var(--error); font-size: 12px; text-align: center; }
+
+  .wait-card { text-align: center; }
+  .wait-card h1 { margin-top: 4px; }
+  .room-code {
+    display: inline-block;
+    margin: 16px 0 4px;
+    color: var(--primary);
+    font-size: 38px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-indent: 0.2em;
+    font-variant-numeric: tabular-nums;
+  }
+  .spinner {
+    width: 40px;
+    height: 40px;
+    margin: 0 auto 18px;
+    border: 3px solid var(--outline-variant);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .conn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: var(--surface-container-low);
+    color: var(--on-surface-variant);
+    font-size: 11px;
+  }
+  .conn .dot { width: 7px; height: 7px; border-radius: 50%; background: #8a939c; }
+  .conn.good .dot { background: var(--good); box-shadow: 0 0 0 3px rgba(125, 219, 164, 0.14); }
+  .conn.bad .dot { background: var(--error); }
+  .wait-card .btn { margin-top: 20px; }
+
+  .game { position: fixed; inset: 0; background: #000; }
+  .game iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
+  .game-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: radial-gradient(80% 60% at 50% 40%, #14212a, #06090b 80%);
+    color: var(--on-surface-variant);
+    font-size: 12px;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+  .game-loading .spinner { margin-bottom: 10px; }
+  .game-loading strong { color: var(--on-surface); font-size: 16px; font-weight: 500; }
+  .game-banner {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: 50%;
+    z-index: 5;
+    padding: 9px 14px;
+    border: 1px solid var(--outline);
+    border-radius: 999px;
+    background: rgba(13, 17, 22, 0.86);
+    color: var(--on-surface-variant);
+    font-size: 11px;
+    white-space: nowrap;
+    backdrop-filter: blur(10px);
+    transform: translateX(-50%);
+  }
+  .game-banner .dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--error); }
+  @media (max-width: 380px) {
+    .card { padding: 22px 18px; }
+    h1 { font-size: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation-duration: 3s; }
+  }
+</style>
+</head>
+<body>
+<main class="view" id="joinView" hidden>
+  <div class="brand">
+    <span class="logo-mark" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2.5 14.5c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M2.5 9c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></svg>
+    </span>
+    <span>Water<span class="thin">Console</span></span>
+  </div>
+  <div class="card">
+    <h1>Подключение</h1>
+    <p class="muted">Введите код комнаты с большого экрана. Телефон станет контроллером — приложение не нужно.</p>
+    <form id="joinForm">
+      <label class="field">
+        <span>Код комнаты</span>
+        <input id="codeInput" name="code" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="ABCDE" required>
+      </label>
+      <button class="btn filled" type="submit">Подключиться</button>
+      <p class="error" id="joinError" hidden></p>
+    </form>
+  </div>
+</main>
+
+<main class="view" id="waitView" hidden>
+  <div class="brand">
+    <span class="logo-mark" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2.5 14.5c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M2.5 9c2-2.6 4-2.6 6 0s4 2.6 6 0 4-2.6 6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></svg>
+    </span>
+    <span>Water<span class="thin">Console</span></span>
+  </div>
+  <div class="card wait-card">
+    <div class="spinner" id="waitSpinner"></div>
+    <h1 id="waitTitle">Подключаемся…</h1>
+    <p class="muted">Комната</p>
+    <div class="room-code" id="waitCode">-----</div>
+    <p class="muted" id="waitText">Держите эту страницу открытой. Игра запустится автоматически.</p>
+    <div class="conn" id="connState"><span class="dot" aria-hidden="true"></span><span id="connText">Поиск экрана</span></div>
+    <button class="btn ghost" id="changeRoom" type="button">Другая комната</button>
+  </div>
+</main>
+
+<section class="game" id="gameView" hidden aria-label="Игра">
+  <iframe id="frame" title="Игра AirConsole" allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; magnetometer; microphone; camera; clipboard-read; clipboard-write" allowfullscreen></iframe>
+  <div class="game-loading" id="gameLoading"><div class="spinner"></div><strong id="loadingName">Игра</strong><span>Загрузка контроллера…</span></div>
+  <div class="game-banner" id="gameBanner" hidden><span class="dot" aria-hidden="true"></span>Связь с экраном потеряна. Переподключаемся…</div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const base = location.pathname.replace(/[^/]*$/, '');
+const state = { code: '', ws: null, pc: null, ch: null, session: null, retry: 0, outbox: [], loadingTimer: null, reconnectTimer: null, waitTimer: null };
+
+function normalizeCode(value) {
+  return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+
+function secure(url) {
+  const value = String(url || '');
+  return location.protocol === 'https:' ? value.replace(/^http:/, 'https:') : value;
+}
+
+function setButtonForm(show) {
+  $('joinView').hidden = !show;
+  $('waitView').hidden = show;
+  $('gameView').hidden = true;
+}
+
+function showJoin(error) {
+  closeSocket();
+  state.session = null;
+  $('joinError').hidden = !error;
+  if (error) $('joinError').textContent = error;
+  setButtonForm(true);
+  $('codeInput').value = state.code || '';
+  $('codeInput').focus();
+}
+
+function showWait(title, text, conn, kind) {
+  $('joinView').hidden = true;
+  $('waitView').hidden = false;
+  $('gameView').hidden = true;
+  $('waitCode').textContent = state.code;
+  $('waitTitle').textContent = title;
+  $('waitText').textContent = text;
+  $('connText').textContent = conn;
+  $('connState').className = 'conn' + (kind ? ' ' + kind : '');
+  $('waitSpinner').hidden = false;
+}
+
+function showGame(session) {
+  $('joinView').hidden = true;
+  $('waitView').hidden = true;
+  $('gameView').hidden = false;
+  $('gameBanner').hidden = true;
+  const src = secure((session.gameLocation || '').replace(/screen\.html$/, 'controller.html'));
+  if (src && $('frame').dataset.src !== src) {
+    $('frame').dataset.src = src;
+    $('frame').src = src;
+    $('gameLoading').hidden = false;
+    $('loadingName').textContent = session.gameName || 'Игра';
+    clearTimeout(state.loadingTimer);
+    state.loadingTimer = setTimeout(() => { $('gameLoading').hidden = true; }, 10000);
+  }
+}
+
+function hideGame() {
+  state.session = null;
+  $('gameView').hidden = true;
+  $('frame').src = 'about:blank';
+  delete $('frame').dataset.src;
+  $('gameLoading').hidden = true;
+  clearTimeout(state.loadingTimer);
+}
+
+function closeSocket() {
+  clearTimeout(state.reconnectTimer);
+  clearTimeout(state.waitTimer);
+  if (state.ch) { try { state.ch.close(); } catch {} }
+  if (state.pc) { try { state.pc.close(); } catch {} }
+  if (state.ws) {
+    state.ws.onclose = null;
+    try { state.ws.close(); } catch {}
+  }
+  state.ch = null;
+  state.pc = null;
+  state.ws = null;
+}
+
+function connect() {
+  closeSocket();
+  state.session = null;
+  state.outbox = [];
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(proto + '//' + location.host + base + 'signal');
+  state.ws = ws;
+  showWait('Подключаемся…', 'Держите эту страницу открытой. Игра запустится автоматически.', 'Поиск экрана', '');
+  clearTimeout(state.waitTimer);
+  state.waitTimer = setTimeout(() => {
+    if (!state.ch && !state.session) {
+      $('waitSpinner').hidden = true;
+      $('waitTitle').textContent = 'Экран не найден';
+      $('waitText').textContent = 'Проверьте код комнаты на большом экране.';
+      $('connState').className = 'conn bad';
+      $('connText').textContent = 'Нет ответа';
+    }
+  }, 7000);
+
+  ws.onopen = () => {
+    if (state.ws !== ws) return;
+    ws.send(JSON.stringify({ type: 'hello', role: 'controller', code: state.code }));
+    $('connText').textContent = 'Ожидание экрана';
+  };
+  ws.onmessage = (e) => {
+    if (state.ws !== ws) return;
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    onSignal(m);
+  };
+  ws.onclose = () => {
+    if (state.ws !== ws) return;
+    if (state.session) {
+      $('gameBanner').hidden = false;
+      scheduleReconnect(1500);
+    } else {
+      $('connState').className = 'conn bad';
+      $('connText').textContent = 'Нет связи с экраном';
+      $('waitTitle').textContent = 'Экран не отвечает';
+      $('waitText').textContent = 'Проверьте код комнаты и соединение. Переподключаемся…';
+      scheduleReconnect(2500);
+    }
+  };
+}
+
+function scheduleReconnect(delay) {
+  clearTimeout(state.reconnectTimer);
+  state.reconnectTimer = setTimeout(() => {
+    if (state.code) connect();
+  }, delay);
+}
+
+function onSignal(m) {
+  if (m.type === 'screen-left') {
+    if (state.session) $('gameBanner').hidden = false;
+    scheduleReconnect(800);
+    return;
+  }
+  if (m.type !== 'signal') return;
+  const d = m.data;
+  if (d.candidate) {
+    state.pc && state.pc.addIceCandidate(d.candidate).catch(() => {});
+    return;
+  }
+  if (!d.sdp) return;
+  if (!state.pc) {
+    state.pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+    state.pc.onicecandidate = (e) => e.candidate && sendSignal({ candidate: e.candidate.toJSON() });
+    state.pc.ondatachannel = (e) => attachChannel(e.channel);
+  }
+  state.pc.setRemoteDescription({ type: d.type, sdp: d.sdp })
+    .then(() => state.pc.createAnswer())
+    .then((a) => state.pc.setLocalDescription(a))
+    .then(() => sendSignal({ type: 'answer', sdp: state.pc.localDescription.sdp }))
+    .catch(() => {});
+}
+
+function sendSignal(data) {
+  if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'signal', data }));
+}
+
+function attachChannel(ch) {
+  state.ch = ch;
+  ch.onmessage = (e) => {
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    onDevice(m);
+  };
+  ch.onopen = () => {
+    clearTimeout(state.waitTimer);
+    $('connState').className = 'conn good';
+    $('connText').textContent = 'Подключено к экрану';
+    $('gameBanner').hidden = true;
+    state.outbox.splice(0).forEach((m) => ch.send(JSON.stringify(m)));
+  };
+  ch.onclose = () => {
+    state.ch = null;
+    if (state.session) {
+      $('gameBanner').hidden = false;
+      scheduleReconnect(1500);
+    } else {
+      $('connState').className = 'conn bad';
+      $('connText').textContent = 'Связь с экраном потеряна';
+    }
+  };
+}
+
+function onDevice(m) {
+  if (m.action === 'session') {
+    clearTimeout(state.waitTimer);
+    const enabled = state.session && state.session.gameLocation === m.gameLocation;
+    state.session = m;
+    state.session.gameName = m.gameName;
+    showGame(m);
+    if (!enabled) $('gameLoading').hidden = false;
+    return;
+  }
+  if (m.action === 'lobby') {
+    hideGame();
+    showWait('Подключено', 'Ждём, пока игра начнётся на большом экране…', 'Подключено к экрану', 'good');
+    return;
+  }
+  if (!state.session) return;
+  if (m.action === 'update') postFrame({ action: 'update', device_id: m.device_id, device_data: m.device_data });
+  else if (m.action === 'message') postFrame({ action: 'message', from: m.from, data: m.data });
+  else if (m.action === 'vibrate' && navigator.vibrate) navigator.vibrate(m.time);
+  else if (m.action === 'navigate') {
+    const src = secure(String(m.url || '').replace(/screen\.html$/, 'controller.html'));
+    if (src && $('frame').dataset.src !== src) {
+      $('frame').dataset.src = src;
+      $('frame').src = src;
+      $('gameLoading').hidden = false;
+    }
+  }
+}
+
+function postFrame(m) {
+  const frame = $('frame');
+  if (frame && frame.contentWindow) frame.contentWindow.postMessage(m, '*');
+}
+
+function sendGame(m) {
+  if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify({ type: 'ac', ...m, from: state.session && state.session.deviceId }));
+  else state.outbox.push({ type: 'ac', ...m, from: state.session && state.session.deviceId });
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== $('frame').contentWindow) return;
+  const d = e.data;
+  if (!d || !d.action) return;
+  if (d.action === 'ready') {
+    if (!state.session) return;
+    clearTimeout(state.loadingTimer);
+    $('gameLoading').hidden = true;
+    const device = state.session.devices[state.session.deviceId];
+    if (device) device.location = d.location;
+    postFrame({
+      action: 'ready',
+      device_id: state.session.deviceId,
+      devices: state.session.devices,
+      code: state.session.code,
+      server_time_offset: 0,
+    });
+    return;
+  }
+  if (d.action === 'message' || d.action === 'set') sendGame(d);
+});
+
+$('joinForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const value = normalizeCode($('codeInput').value);
+  if (value.length < 4) {
+    $('joinError').hidden = false;
+    $('joinError').textContent = 'Код состоит минимум из 4 символов.';
+    return;
+  }
+  state.code = value;
+  const url = new URL(location.href);
+  url.searchParams.set('code', value);
+  history.replaceState(null, '', url);
+  $('joinError').hidden = true;
+  connect();
+});
+
+$('changeRoom').onclick = () => {
+  const url = new URL(location.href);
+  url.searchParams.delete('code');
+  history.replaceState(null, '', url);
+  state.code = '';
+  showJoin();
+};
+
+const fromQuery = normalizeCode(new URLSearchParams(location.search).get('code') || location.hash.slice(1));
+if (fromQuery.length >= 4) {
+  state.code = fromQuery;
+  connect();
+} else {
+  showJoin();
+}
+</script>
+</body>
+</html>
