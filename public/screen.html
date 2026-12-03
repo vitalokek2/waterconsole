@@ -574,6 +574,9 @@
   .join-body h2 { margin: 0 0 6px; font-size: 24px; font-weight: 500; }
   .join-body p { margin: 0; color: var(--on-surface-variant); font-size: 13px; line-height: 1.55; }
   .big-code { margin: 22px 0 6px; color: var(--primary); font-size: 44px; font-weight: 600; letter-spacing: 0.22em; text-indent: 0.22em; }
+  .qr-wrap { display: flex; justify-content: center; margin: 16px 0 4px; }
+  .qr { padding: 10px; border-radius: 16px; background: #fff; line-height: 0; }
+  .qr svg, .qr img { display: block; width: 168px; height: 168px; }
   .join-steps { display: flex; flex-direction: column; gap: 8px; margin: 18px 0; text-align: left; }
   .join-step { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-s); background: var(--surface-container-low); font-size: 12px; color: var(--on-surface-variant); }
   .join-step b { display: grid; place-items: center; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: var(--primary-container); color: var(--on-primary-container); font-size: 11px; }
@@ -689,6 +692,9 @@
     <div class="status connecting" id="status" role="status" aria-live="polite">
       <span class="dot" aria-hidden="true"></span><span class="status-text" id="statusText">Подключение…</span>
     </div>
+    <button class="icon-btn" id="qrTopBtn" type="button" aria-label="Показать QR-код" title="Показать QR-код">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1"/></svg>
+    </button>
     <button class="btn ghost" id="padBtn" type="button" title="Геймпад на этом устройстве">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
       <span class="btn-label">Геймпад</span>
@@ -782,6 +788,9 @@
     <div class="player-title"><strong id="playName">Игра</strong><span id="playMeta"></span></div>
     <div class="player-room">код <b id="playCode"></b></div>
     <div class="player-actions">
+      <button class="icon-btn" id="qrBtn" type="button" aria-label="Показать QR-код" title="Показать QR-код">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1"/></svg>
+      </button>
       <button class="icon-btn" id="playerPadBtn" type="button" aria-label="Геймпад" title="Геймпад на этом устройстве">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M8 10.5v4M6 12.5h4m5.5-.5h.01M17.5 11h.01"/></svg>
       </button>
@@ -833,6 +842,7 @@
       <h2>Подключите телефон</h2>
       <p>Телефон станет контроллером. Приложение не нужно.</p>
       <div class="big-code" id="joinCode">-----</div>
+      <div class="qr-wrap"><div id="joinQr" class="qr" aria-label="QR-код для подключения"></div></div>
       <div class="join-steps">
         <div class="join-step"><b>1</b><span>Откройте ссылку на телефоне</span></div>
         <div class="join-step"><b>2</b><span>Введите код комнаты или откройте ссылку с кодом</span></div>
@@ -863,12 +873,21 @@
 
 <div class="snack" id="snack" role="status" aria-live="polite"></div>
 
+<script src="qr.min.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/[^/]*$/, '');
 const code = (location.hash.slice(1).match(/^[a-z0-9]{4,8}$/i) || [Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('')])[0].toUpperCase();
 if (!location.hash) history.replaceState(null, '', '#' + code);
 const controllerUrl = location.origin + base + 'controller.html?code=' + encodeURIComponent(code);
+function renderQr() {
+  if (typeof qrcode !== 'function') return;
+  const qr = qrcode(0, 'M');
+  qr.addData(controllerUrl);
+  qr.make();
+  $('joinQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+renderQr();
 
 const devices = [{
   location: '', custom: {}, uid: 'screen', nickname: 'Screen', players: [],
@@ -972,6 +991,8 @@ const togglePad = (show) => {
 $('padBtn').onclick = () => togglePad();
 $('playerPadBtn').onclick = () => togglePad();
 $('padClose').onclick = () => togglePad(false);
+$('qrBtn').onclick = () => $('joinSheet').showModal();
+$('qrTopBtn').onclick = () => $('joinSheet').showModal();
 
 if (navigator.share) {
   $('copyBtn').textContent = 'Поделиться';

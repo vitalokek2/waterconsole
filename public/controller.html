@@ -137,6 +137,9 @@
     text-indent: 0.2em;
     font-variant-numeric: tabular-nums;
   }
+  .qr-wrap { display: flex; justify-content: center; margin: 14px 0 2px; }
+  .qr { padding: 8px; border-radius: 14px; background: #fff; line-height: 0; }
+  .qr svg, .qr img { display: block; width: 132px; height: 132px; }
   .spinner {
     width: 40px;
     height: 40px;
@@ -240,6 +243,7 @@
     <h1 id="waitTitle">Подключаемся…</h1>
     <p class="muted">Комната</p>
     <div class="room-code" id="waitCode">-----</div>
+    <div class="qr-wrap"><div id="waitQr" class="qr" aria-label="QR-код для подключения"></div></div>
     <p class="muted" id="waitText">Держите эту страницу открытой. Игра запустится автоматически.</p>
     <div class="conn" id="connState"><span class="dot" aria-hidden="true"></span><span id="connText">Поиск экрана</span></div>
     <button class="btn ghost" id="changeRoom" type="button">Другая комната</button>
@@ -252,6 +256,7 @@
   <div class="game-banner" id="gameBanner" hidden><span class="dot" aria-hidden="true"></span>Связь с экраном потеряна. Переподключаемся…</div>
 </section>
 
+<script src="qr.min.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const base = location.pathname.replace(/[^/]*$/, '');
@@ -282,6 +287,14 @@ function showJoin(error) {
   $('codeInput').focus();
 }
 
+function renderQr() {
+  if (typeof qrcode !== 'function' || !state.code) { $('waitQr').innerHTML = ''; return; }
+  const qr = qrcode(0, 'M');
+  qr.addData(location.origin + base + 'controller.html?code=' + encodeURIComponent(state.code));
+  qr.make();
+  $('waitQr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+
 function showWait(title, text, conn, kind) {
   $('joinView').hidden = true;
   $('waitView').hidden = false;
@@ -292,6 +305,7 @@ function showWait(title, text, conn, kind) {
   $('connText').textContent = conn;
   $('connState').className = 'conn' + (kind ? ' ' + kind : '');
   $('waitSpinner').hidden = false;
+  renderQr();
 }
 
 function showGame(session) {
