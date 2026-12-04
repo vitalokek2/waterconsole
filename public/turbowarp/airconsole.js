@@ -58,6 +58,119 @@
     }
   }
 
+  const TR = {
+    ru: {
+      'WaterConsole': 'WaterConsole',
+      'General & events': 'Общие и события',
+      'set role [ROLE]': 'выбрать роль [ROLE]',
+      'signaling server [URL]': 'сервер сигналинга [URL]',
+      'connection status': 'статус соединения',
+      'connected?': 'подключено?',
+      'when device connected': 'когда устройство подключилось',
+      'when device disconnected': 'когда устройство отключилось',
+      'when message received': 'когда получено сообщение',
+      'Screen': 'Экран',
+      'open room with code [CODE]': 'открыть комнату с кодом [CODE]',
+      'room code': 'код комнаты',
+      'controller count': 'число контроллеров',
+      'active players': 'активные игроки',
+      'set active players [LIST]': 'активные игроки [LIST]',
+      'send [DATA] to player [ID]': 'отправить [DATA] игроку [ID]',
+      'send to all [DATA]': 'отправить всем [DATA]',
+      'connected device': 'подключившееся устройство',
+      'disconnected device': 'отключившееся устройство',
+      'device [ID] connected?': 'устройство [ID] подключилось?',
+      'set device [ID] state [JSON]': 'устройство [ID] состояние [JSON]',
+      'device [ID] state': 'состояние устройства [ID]',
+      'open game [URL]': 'открыть игру [URL]',
+      'vibrate [MS] ms for player [ID]': 'вибрация [MS] мс игроку [ID]',
+      'Controller': 'Контроллер',
+      'connect with code [CODE]': 'подключиться с кодом [CODE]',
+      'my id': 'мой id',
+      'send [DATA]': 'отправить [DATA]',
+      'received data': 'получено',
+      'received from': 'получено от',
+      'vibrate [MS] ms': 'вибрация [MS] мс',
+      'field [KEY] of [JSON]': 'поле [KEY] из [JSON]',
+      'screen': 'экран',
+      'controller': 'контроллер',
+    },
+    es: {
+      'General & events': 'General y eventos',
+      'set role [ROLE]': 'establecer rol [ROLE]',
+      'signaling server [URL]': 'servidor de señalización [URL]',
+      'connection status': 'estado de conexión',
+      'connected?': '¿conectado?',
+      'when device connected': 'cuando se conecta un dispositivo',
+      'when device disconnected': 'cuando se desconecta un dispositivo',
+      'when message received': 'cuando se recibe un mensaje',
+      'Screen': 'Pantalla',
+      'open room with code [CODE]': 'abrir sala con código [CODE]',
+      'room code': 'código de sala',
+      'controller count': 'número de mandos',
+      'active players': 'jugadores activos',
+      'set active players [LIST]': 'jugadores activos [LIST]',
+      'send [DATA] to player [ID]': 'enviar [DATA] al jugador [ID]',
+      'send to all [DATA]': 'enviar a todos [DATA]',
+      'connected device': 'dispositivo conectado',
+      'disconnected device': 'dispositivo desconectado',
+      'device [ID] connected?': '¿dispositivo [ID] conectado?',
+      'set device [ID] state [JSON]': 'estado [JSON] del dispositivo [ID]',
+      'device [ID] state': 'estado del dispositivo [ID]',
+      'open game [URL]': 'abrir juego [URL]',
+      'vibrate [MS] ms for player [ID]': 'vibrar [MS] ms al jugador [ID]',
+      'Controller': 'Mando',
+      'connect with code [CODE]': 'conectar con código [CODE]',
+      'my id': 'mi id',
+      'send [DATA]': 'enviar [DATA]',
+      'received data': 'datos recibidos',
+      'received from': 'recibido de',
+      'vibrate [MS] ms': 'vibrar [MS] ms',
+      'field [KEY] of [JSON]': 'campo [KEY] de [JSON]',
+      'screen': 'pantalla',
+      'controller': 'mando',
+    },
+    de: {
+      'General & events': 'Allgemein & Ereignisse',
+      'set role [ROLE]': 'Rolle [ROLE] setzen',
+      'signaling server [URL]': 'Signalisierungsserver [URL]',
+      'connection status': 'Verbindungsstatus',
+      'connected?': 'verbunden?',
+      'when device connected': 'wenn Gerät verbunden',
+      'when device disconnected': 'wenn Gerät getrennt',
+      'when message received': 'wenn Nachricht empfangen',
+      'Screen': 'Bildschirm',
+      'open room with code [CODE]': 'Raum mit Code [CODE] öffnen',
+      'room code': 'Raumcode',
+      'controller count': 'Controller-Anzahl',
+      'active players': 'aktive Spieler',
+      'set active players [LIST]': 'aktive Spieler [LIST] setzen',
+      'send [DATA] to player [ID]': '[DATA] an Spieler [ID] senden',
+      'send to all [DATA]': '[DATA] an alle senden',
+      'connected device': 'verbundenes Gerät',
+      'disconnected device': 'getrenntes Gerät',
+      'device [ID] connected?': 'Gerät [ID] verbunden?',
+      'set device [ID] state [JSON]': 'Zustand [JSON] für Gerät [ID] setzen',
+      'device [ID] state': 'Zustand von Gerät [ID]',
+      'open game [URL]': 'Spiel [URL] öffnen',
+      'vibrate [MS] ms for player [ID]': '[MS] ms für Spieler [ID] vibrieren',
+      'Controller': 'Controller',
+      'connect with code [CODE]': 'mit Code [CODE] verbinden',
+      'my id': 'meine ID',
+      'send [DATA]': '[DATA] senden',
+      'received data': 'empfangene Daten',
+      'received from': 'empfangen von',
+      'vibrate [MS] ms': '[MS] ms vibrieren',
+      'field [KEY] of [JSON]': 'Feld [KEY] aus [JSON]',
+      'screen': 'Bildschirm',
+      'controller': 'Controller',
+    },
+  };
+  try { if (Scratch.translate && Scratch.translate.setup) Scratch.translate.setup(TR); } catch {}
+  const tr = (text) => {
+    try { return Scratch.translate({ id: 'wc.' + text, default: text }); } catch { return text; }
+  };
+
   class WaterConsoleExtension {
     constructor() {
       this.signalUrl = DEFAULT_SIGNAL_URL;
@@ -372,11 +485,11 @@
         color2: '#083b57',
         color3: '#00344f',
         blocks: [
-          { blockType: Scratch.BlockType.LABEL, text: 'Общие и события' },
+          { blockType: Scratch.BlockType.LABEL, text: tr('General & events') },
           {
             opcode: 'setRole',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'выбрать роль [ROLE]',
+            text: tr('set role [ROLE]'),
             arguments: {
               ROLE: { type: Scratch.ArgumentType.STRING, menu: 'roles', defaultValue: 'screen' }
             }
@@ -384,7 +497,7 @@
           {
             opcode: 'setServerUrl',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'сервер сигналинга [URL]',
+            text: tr('signaling server [URL]'),
             arguments: {
               URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_SIGNAL_URL }
             }
@@ -392,37 +505,37 @@
           {
             opcode: 'connectionStatus',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'статус соединения'
+            text: tr('connection status')
           },
           {
             opcode: 'isConnected',
             blockType: Scratch.BlockType.BOOLEAN,
-            text: 'подключено?'
+            text: tr('connected?')
           },
           {
             opcode: 'whenDeviceConnected',
             blockType: Scratch.BlockType.EVENT,
-            text: 'когда устройство подключилось',
+            text: tr('when device connected'),
             isEdgeActivated: false
           },
           {
             opcode: 'whenDeviceDisconnected',
             blockType: Scratch.BlockType.EVENT,
-            text: 'когда устройство отключилось',
+            text: tr('when device disconnected'),
             isEdgeActivated: false
           },
           {
             opcode: 'whenMessageReceived',
             blockType: Scratch.BlockType.EVENT,
-            text: 'когда получено сообщение',
+            text: tr('when message received'),
             isEdgeActivated: false
           },
 
-          { blockType: Scratch.BlockType.LABEL, text: 'Screen (экран)' },
+          { blockType: Scratch.BlockType.LABEL, text: tr('Screen') },
           {
             opcode: 'startScreen',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'открыть комнату с кодом [CODE]',
+            text: tr('open room with code [CODE]'),
             arguments: {
               CODE: { type: Scratch.ArgumentType.STRING, defaultValue: '' }
             }
@@ -430,22 +543,22 @@
           {
             opcode: 'roomCode',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'код комнаты'
+            text: tr('room code')
           },
           {
             opcode: 'controllerCount',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'число контроллеров'
+            text: tr('controller count')
           },
           {
             opcode: 'activePlayersList',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'активные игроки'
+            text: tr('active players')
           },
           {
             opcode: 'setActivePlayers',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'активные игроки [LIST]',
+            text: tr('set active players [LIST]'),
             arguments: {
               LIST: { type: Scratch.ArgumentType.STRING, defaultValue: '[1,2]' }
             }
@@ -453,7 +566,7 @@
           {
             opcode: 'sendToDevice',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'отправить [DATA] игроку [ID]',
+            text: tr('send [DATA] to player [ID]'),
             arguments: {
               DATA: { type: Scratch.ArgumentType.STRING, defaultValue: '{"ping":1}' },
               ID: { type: Scratch.ArgumentType.STRING, defaultValue: '1' }
@@ -462,7 +575,7 @@
           {
             opcode: 'broadcast',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'отправить всем [DATA]',
+            text: tr('send to all [DATA]'),
             arguments: {
               DATA: { type: Scratch.ArgumentType.STRING, defaultValue: '{"ping":1}' }
             }
@@ -470,17 +583,17 @@
           {
             opcode: 'deviceConnectedId',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'подключившееся устройство'
+            text: tr('connected device')
           },
           {
             opcode: 'deviceDisconnectedId',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'отключившееся устройство'
+            text: tr('disconnected device')
           },
           {
             opcode: 'isDeviceConnected',
             blockType: Scratch.BlockType.BOOLEAN,
-            text: 'устройство [ID] подключилось?',
+            text: tr('device [ID] connected?'),
             arguments: {
               ID: { type: Scratch.ArgumentType.STRING, defaultValue: '1' }
             }
@@ -488,7 +601,7 @@
           {
             opcode: 'setDeviceState',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'устройство [ID] состояние [JSON]',
+            text: tr('set device [ID] state [JSON]'),
             arguments: {
               ID: { type: Scratch.ArgumentType.STRING, defaultValue: '0' },
               JSON: { type: Scratch.ArgumentType.STRING, defaultValue: '{"round":1}' }
@@ -497,7 +610,7 @@
           {
             opcode: 'getDeviceState',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'состояние устройства [ID]',
+            text: tr('device [ID] state'),
             arguments: {
               ID: { type: Scratch.ArgumentType.STRING, defaultValue: '0' }
             }
@@ -505,7 +618,7 @@
           {
             opcode: 'openGame',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'открыть игру [URL]',
+            text: tr('open game [URL]'),
             arguments: {
               URL: { type: Scratch.ArgumentType.STRING, defaultValue: 'https://vi2.hs.vc/abcd/waterconsole/demo/screen.html' }
             }
@@ -513,18 +626,18 @@
           {
             opcode: 'vibratePeer',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'вибрация [MS] мс игроку [ID]',
+            text: tr('vibrate [MS] ms for player [ID]'),
             arguments: {
               MS: { type: Scratch.ArgumentType.NUMBER, defaultValue: 200 },
               ID: { type: Scratch.ArgumentType.STRING, defaultValue: 'all' }
             }
           },
 
-          { blockType: Scratch.BlockType.LABEL, text: 'Controller (контроллер)' },
+          { blockType: Scratch.BlockType.LABEL, text: tr('Controller') },
           {
             opcode: 'connectController',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'подключиться с кодом [CODE]',
+            text: tr('connect with code [CODE]'),
             arguments: {
               CODE: { type: Scratch.ArgumentType.STRING, defaultValue: '' }
             }
@@ -532,12 +645,12 @@
           {
             opcode: 'myId',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'мой id'
+            text: tr('my id')
           },
           {
             opcode: 'sendToScreen',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'отправить [DATA]',
+            text: tr('send [DATA]'),
             arguments: {
               DATA: { type: Scratch.ArgumentType.STRING, defaultValue: '{"btn":"A"}' }
             }
@@ -545,17 +658,17 @@
           {
             opcode: 'receivedData',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'получено'
+            text: tr('received data')
           },
           {
             opcode: 'receivedFrom',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'получено от'
+            text: tr('received from')
           },
           {
             opcode: 'vibrateSelf',
             blockType: Scratch.BlockType.COMMAND,
-            text: 'вибрация [MS] мс',
+            text: tr('vibrate [MS] ms'),
             arguments: {
               MS: { type: Scratch.ArgumentType.NUMBER, defaultValue: 200 }
             }
@@ -563,7 +676,7 @@
           {
             opcode: 'jsonField',
             blockType: Scratch.BlockType.REPORTER,
-            text: 'поле [KEY] из [JSON]',
+            text: tr('field [KEY] of [JSON]'),
             arguments: {
               KEY: { type: Scratch.ArgumentType.STRING, defaultValue: 'btn' },
               JSON: { type: Scratch.ArgumentType.STRING, defaultValue: '{"btn":"A"}' }
@@ -574,8 +687,8 @@
           roles: {
             acceptReporters: false,
             items: [
-              { text: 'screen', value: 'screen' },
-              { text: 'controller', value: 'controller' }
+              { text: tr('screen'), value: 'screen' },
+              { text: tr('controller'), value: 'controller' }
             ]
           }
         }
