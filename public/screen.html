@@ -1082,10 +1082,10 @@
     <div class="join-body" style="text-align:left">
       <h2 data-i18n="launch_confirm_title">Ready to start?</h2>
       <p data-i18n="launch_confirm_sub">Make sure everyone is ready before launching the game.</p>
-      <div class="launch-checks" style="display:flex;flex-direction:column;gap:8px;margin:18px 0">
-        <label class="join-step"><input type="checkbox" checked style="accent-color:var(--primary);width:18px;height:18px"> <span data-i18n="launch_confirm_players">All players joined</span></label>
-        <label class="join-step"><input type="checkbox" checked style="accent-color:var(--primary);width:18px;height:18px"> <span data-i18n="launch_confirm_names">Names/avatars set</span></label>
-        <label class="join-step"><input type="checkbox" checked style="accent-color:var(--primary);width:18px;height:18px"> <span data-i18n="launch_confirm_ready">Controllers connected</span></label>
+      <div class="launch-checks" style="display:grid;gap:8px;margin:18px 0">
+        <div class="join-step" style="gap:12px"><span style="width:8px;height:8px;border-radius:50%;background:var(--tertiary);flex:0 0 auto"></span><span data-i18n="launch_confirm_players">All players joined</span></div>
+        <div class="join-step" style="gap:12px"><span style="width:8px;height:8px;border-radius:50%;background:var(--tertiary);flex:0 0 auto"></span><span data-i18n="launch_confirm_names">Names/avatars set</span></div>
+        <div class="join-step" style="gap:12px"><span style="width:8px;height:8px;border-radius:50%;background:var(--tertiary);flex:0 0 auto"></span><span data-i18n="launch_confirm_ready">Controllers connected</span></div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px">
         <button class="btn ghost small" id="launchQrBtn" type="button" data-i18n="launch_confirm_connect">Connect players</button>
