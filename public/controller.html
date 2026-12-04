@@ -387,6 +387,14 @@
       <span data-i18n="footer_lang">Language</span>
       <select id="langSelectSettings" aria-label="Language"></select>
     </label>
+    <label class="s-field">
+      <span data-i18n="settings_transport">Connection</span>
+      <select id="transportSelect">
+        <option value="auto" data-i18n="transport_auto">Auto (P2P + relay)</option>
+        <option value="p2p" data-i18n="transport_p2p">P2P only</option>
+        <option value="relay" data-i18n="transport_relay">Relay only</option>
+      </select>
+    </label>
     <div class="s-meta" id="settingsMeta" hidden>
       <span id="settingsRoomText"></span>
       <span id="settingsConnText"></span>
@@ -520,10 +528,12 @@ function getUid() {
 }
 const state = {
   code: '', clientId: getClientId(), uid: getUid(), nickname: loadNick(),
+  transport: localStorage.getItem('waterconsole.transport') || 'auto',
   ws: null, pc: null, ch: null, session: null, deviceId: null,
   consoleMode: false, frameReady: false, outbox: [],
   loadingTimer: null, reconnectTimer: null, waitTimer: null, pingTimer: null, bannerTimer: null,
 };
+function transportMode() { return state.transport || 'auto'; }
 
 function normalizeCode(value) {
   return String(value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -783,6 +793,7 @@ function onSignal(m) {
   }
   if (m.type === 'relay') { onDevice(m.data); return; }
   if (m.type !== 'signal') return;
+  if (transportMode() === 'relay') return;
   const d = m.data;
   if (d.candidate) {
     state.pc && state.pc.addIceCandidate(d.candidate).catch(() => {});
@@ -817,6 +828,7 @@ function sendSignal(data) {
 }
 
 function attachChannel(ch) {
+  if (transportMode() === 'relay') { try { ch.close(); } catch {} return; }
   state.ch = ch;
   ch.onmessage = (e) => {
     let m;
@@ -928,28 +940,28 @@ function postFrame(m) {
   }
 }
 
+function canUseP2P() { return transportMode() !== 'relay'; }
+function canUseRelay() { return transportMode() !== 'p2p'; }
+function sendPayload(payload) {
+  if (canUseP2P() && state.ch && state.ch.readyState === 'open') { state.ch.send(JSON.stringify(payload)); return true; }
+  if (canUseRelay() && state.ws && state.ws.readyState === 1) { state.ws.send(JSON.stringify({ type: 'relay', data: payload })); return true; }
+  return false;
+}
 function drainOutbox() {
   const out = state.outbox.splice(0);
-  out.forEach((m) => {
-    if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify(m));
-    else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: m }));
-    else if (state.outbox.length < 64) state.outbox.push(m);
-  });
+  out.forEach((m) => { if (!sendPayload(m) && state.outbox.length < 64) state.outbox.push(m); });
 }
 
 function syncNickname(force) {
   if (!state.code || (!state.ws && !state.ch)) return;
   if (!force && !state.nickname) return;
   const payload = { type: 'ac', action: 'set', key: 'nickname', value: state.nickname, from: state.deviceId || (state.session && state.session.deviceId) };
-  if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify(payload));
-  else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: payload }));
+  sendPayload(payload);
 }
 
 function sendGame(m) {
   const payload = { type: 'ac', ...m, from: state.session && state.session.deviceId };
-  if (state.ch && state.ch.readyState === 'open') state.ch.send(JSON.stringify(payload));
-  else if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify({ type: 'relay', data: payload }));
-  else if (state.outbox.length < 64) state.outbox.push(payload);
+  if (!sendPayload(payload) && state.outbox.length < 64) state.outbox.push(payload);
 }
 
 window.addEventListener('message', (e) => {
@@ -1039,6 +1051,7 @@ mountSelect($('langSelectSettings'), syncControllerSelects);
 $('settingsBtn').onclick = () => {
   $('nickInput').value = state.nickname;
   $('langSelectSettings').value = WC_I18N.getLang();
+  $('transportSelect').value = transportMode();
   const inRoom = Boolean(state.code && $('joinView').hidden);
   $('settingsMeta').hidden = !inRoom;
   $('settingsRoomBtn').hidden = !inRoom;
@@ -1055,9 +1068,22 @@ $('settingsRoomBtn').onclick = () => { $('settingsDialog').close(); $('changeRoo
 $('settingsForm').addEventListener('submit', (e) => {
   e.preventDefault();
   state.nickname = saveNick($('nickInput').value);
+  const nextTransport = $('transportSelect').value || 'auto';
+  const changedTransport = nextTransport !== transportMode();
+  state.transport = nextTransport;
+  try { localStorage.setItem('waterconsole.transport', nextTransport); } catch {}
   syncNickname(true);
   if (!$('remoteView').hidden) {
     $('remotePlayer').textContent = state.nickname || (state.deviceId ? t('remote_player') + ' ' + state.deviceId : t('remote_pad'));
+  }
+  if (changedTransport) {
+    if (nextTransport === 'relay') {
+      closeRtc();
+      syncBanner();
+    } else if (state.code && $('joinView').hidden) {
+      closeSocket(false);
+      connect(true);
+    }
   }
   $('settingsDialog').close();
 });

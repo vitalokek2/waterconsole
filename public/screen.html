@@ -852,7 +852,6 @@
 <main id="lobby">
   <section class="hero">
     <div>
-      <span class="eyebrow"><span class="dot" aria-hidden="true"></span> P2P · AirConsole compatible</span>
       <h1><span data-i18n="hero_title_1">Games on the big screen.</span><br><span class="accent" data-i18n="hero_title_2">Gamepad in your pocket.</span></h1>
       <p class="lead" data-i18n="hero_lead">Launch AirConsole games right in your browser. Phones connect over WebRTC — no apps, accounts, or cables.</p>
       <div class="room-panel">
@@ -862,12 +861,18 @@
         </div>
         <div class="room-side">
           <button class="joined joined-btn" id="playersBtn" type="button" data-i18n-title="players_manage" title="Connected players"><span class="dot" aria-hidden="true"></span><span id="controllerCount">0</span>&nbsp;<span data-i18n="connected_suffix">connected</span></button>
-          <button class="btn ghost small" id="copyBtn" type="button">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
-            </svg>
-            <span id="copyBtnText" data-i18n="link_btn">Link</span>
-          </button>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn ghost small" id="copyBtn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+              </svg>
+              <span id="copyBtnText" data-i18n="link_btn">Link</span>
+            </button>
+            <button class="btn ghost small" id="roomQrBtn" type="button" aria-label="QR" data-i18n-title="title_qr" title="Show QR">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h1M20 14v1"/></svg>
+              QR
+            </button>
+          </div>
         </div>
       </div>
       <form class="open-game" id="openGame" autocomplete="off">
@@ -879,7 +884,7 @@
       <div class="orb one"></div><div class="orb two"></div>
       <div class="float-chip chip-one">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 19c.3-2.3 1.4-3.8 3.2-4.2"/></svg>
-        <b>2–8</b> <span data-i18n="chip_players">players</span>
+        <b>1–8</b> <span data-i18n="chip_players">players</span>
       </div>
       <div class="phone">
         <div class="phone-screen">
@@ -1062,6 +1067,24 @@
       <div class="join-actions">
         <a class="btn ghost" id="openController" target="_blank" rel="noopener" data-i18n="open_controller_btn">Open controller</a>
         <button class="btn ghost" id="joinClose" type="button" data-i18n="close_btn">Close</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="launchSheet" aria-label="Confirm launch">
+  <div class="sheet-card" style="width:min(94vw,440px)">
+    <div class="join-body" style="text-align:left">
+      <h2 data-i18n="launch_confirm_title">Ready to start?</h2>
+      <p data-i18n="launch_confirm_sub">Make sure everyone is ready before launching the game.</p>
+      <div class="launch-checks" style="display:flex;flex-direction:column;gap:8px;margin:18px 0">
+        <label class="join-step"><input type="checkbox" checked style="accent-color:var(--primary);width:18px;height:18px"> <span data-i18n="launch_confirm_players">All players joined</span></label>
+        <label class="join-step"><input type="checkbox" checked style="accent-color:var(--primary);width:18px;height:18px"> <span data-i18n="launch_confirm_names">Names/avatars set</span></label>
+        <label class="join-step"><input type="checkbox" checked style="accent-color:var(--primary);width:18px;height:18px"> <span data-i18n="launch_confirm_ready">Controllers connected</span></label>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button class="btn ghost" id="launchCancel" type="button" data-i18n="launch_confirm_back">Back</button>
+        <button class="btn filled" id="launchGo" type="button" data-i18n="launch_confirm_go">Start game</button>
       </div>
     </div>
   </div>
@@ -1265,6 +1288,7 @@ $('padPopBtn').onclick = openPadWindow;
 $('padClose').onclick = () => togglePad(false);
 $('qrBtn').onclick = () => $('joinSheet').showModal();
 $('qrTopBtn').onclick = () => $('joinSheet').showModal();
+$('roomQrBtn').onclick = () => $('joinSheet').showModal();
 $('playersBtn').onclick = () => { renderPlayersModal(); $('playersSheet').showModal(); };
 $('playPlayersBtn').onclick = () => { renderPlayersModal(); $('playersSheet').showModal(); };
 $('playersClose').onclick = () => $('playersSheet').close();
@@ -1697,6 +1721,16 @@ function resetDevicesState(locationUrl) {
   });
 }
 
+let pendingLaunch = null;
+function requestLaunch(game) {
+  pendingLaunch = game;
+  if ($('sheet').open) $('sheet').close();
+  $('launchSheet').showModal();
+}
+$('launchCancel').onclick = () => { pendingLaunch = null; $('launchSheet').close(); };
+$('launchGo').onclick = () => { const g = pendingLaunch; pendingLaunch = null; $('launchSheet').close(); if (g) launchGame(g); };
+$('launchSheet').addEventListener('click', (e) => { if (e.target === $('launchSheet')) { pendingLaunch = null; $('launchSheet').close(); } });
+
 function launchGame(game) {
   if (!game || !game.screen) { snack(t('snack_bad_addr')); return; }
   const screenUrl = new URL(game.screen, location.href).href;
@@ -1803,7 +1837,7 @@ function openSheet(game) {
       snack(t('snack_deleted'));
     };
   } else rmBtn.hidden = true;
-  $('playBtn').onclick = () => launchGame(game);
+  $('playBtn').onclick = () => requestLaunch(game);
   $('shareBtn').onclick = shareGameLink;
   $('sheet').showModal();
 }
@@ -1917,7 +1951,7 @@ function openGameInput(value) {
   const parsed = parseGameInput(value);
   if (!parsed) { snack(t('snack_enter_link')); return; }
   if (parsed.error) { snack(parsed.error); return; }
-  launchGame(parsed.game);
+  requestLaunch(parsed.game);
 }
 
 $('openGame').addEventListener('submit', (e) => {
@@ -1987,7 +2021,7 @@ function saveAddedGame(andPlay) {
   $('addGameSheet').close();
   setTab('waterconsole');
   snack(t('snack_added', { name: entry.name }));
-  if (andPlay) launchGame(entry);
+  if (andPlay) requestLaunch(entry);
 }
 
 $('addGameCancel').onclick = () => $('addGameSheet').close();
@@ -2232,7 +2266,7 @@ async function loadCatalog() {
     renderGames();
     if (gameParam && !state.playing) {
       const parsed = parseGameInput(gameParam);
-      if (parsed && parsed.game) launchGame(parsed.game);
+      if (parsed && parsed.game) requestLaunch(parsed.game);
       else if (parsed && parsed.error) snack(parsed.error);
     }
   } catch (e) {
@@ -2240,7 +2274,7 @@ async function loadCatalog() {
     if (state.tab === 'airconsole') renderCatalogError();
     if (gameParam && !state.playing) {
       const parsed = parseGameInput(gameParam);
-      if (parsed && parsed.game) launchGame(parsed.game);
+      if (parsed && parsed.game) requestLaunch(parsed.game);
       else if (parsed && parsed.error) snack(parsed.error);
     }
   }
