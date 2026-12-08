@@ -1,0 +1,16 @@
+[Unit]
+Description=WaterConsole - AirConsole compatible P2P game host
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/waterconsole
+Environment=WATERCONSOLE_PORT=4872
+ExecStart=/usr/bin/node /opt/waterconsole/server.mjs
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

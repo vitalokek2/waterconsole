@@ -1,0 +1,12 @@
+services:
+  waterconsole:
+    build: .
+    container_name: waterconsole
+    restart: unless-stopped
+    ports:
+      - "${WATERCONSOLE_PORT:-4872}:4872"
+    environment:
+      - WATERCONSOLE_PORT=4872
+    volumes:
+      - ./data:/app/data
+      - ./public/games:/app/public/games

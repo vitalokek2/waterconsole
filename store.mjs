@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
-const DATA_DIR = path.join(path.dirname(new URL(import.meta.url).pathname), 'data');
+const DATA_DIR = process.env.WATERCONSOLE_DATA_DIR || path.join(path.dirname(new URL(import.meta.url).pathname), 'data');
 const DB_PATH = path.join(DATA_DIR, 'waterconsole.db');
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
 const ADMIN_PATH = path.join(DATA_DIR, 'admin.json');
